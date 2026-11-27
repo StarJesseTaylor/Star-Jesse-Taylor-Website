@@ -86,7 +86,7 @@ const countFrom = async (res) => {
  * holds. Two member rows pointing at one phone must not double the allowance.
  *
  * @param {string} toE164
- * @param {{kind?:string, dayStartISO?:string}} [opts]
+ * @param {{kind?:string, dayStartISO?:string, from?:string, channel?:'sms'|'whatsapp'}} [opts]
  *        kind 'reminder' adds the one-a-day rule. dayStartISO is midnight in
  *        THEIR timezone, expressed as UTC, because only the caller knows it.
  *        from is the number we are about to send from, so a sender that has
@@ -200,8 +200,11 @@ export async function maySend(toE164, opts = {}) {
       'meta->>error_code.eq.21612',
       'meta->>error.ilike.*current combination*',
     ].join(',') + ')';
+    // An unlabeled failure cannot establish reachability on a specific channel.
+    const channelFilter = opts.channel ? '&channel=eq.' + encodeURIComponent(opts.channel) : '';
     const walled = await fetch(
       `${SB_URL()}/rest/v1/message_log?select=meta,created_at&member_id=${inList}` +
+      channelFilter +
       `&${UNREACHABLE}` +
       `&order=created_at.desc&limit=1`,
       { headers: { apikey: SB_KEY(), Authorization: `Bearer ${SB_KEY()}` } }
@@ -214,7 +217,7 @@ export async function maySend(toE164, opts = {}) {
       // No recorded sender means the row predates this guard. Treat it as the
       // number we are using now, which is the safe reading: it blocks.
       if (hit && (!failedFrom || failedFrom === opts.from)) {
-        const released=await fetch(`${SB_URL()}/rest/v1/sms_route_holds?select=released_at&phone=eq.${encodeURIComponent(toE164)}&sender=eq.${encodeURIComponent(opts.from||'')}&released_at=gte.${encodeURIComponent(hit.created_at)}&limit=1`,{
+        const released=await fetch(`${SB_URL()}/rest/v1/sms_route_holds?select=released_at&phone=eq.${encodeURIComponent(toE164)}&sender=eq.${encodeURIComponent(opts.from||'')}${channelFilter}&released_at=gte.${encodeURIComponent(hit.created_at)}&limit=1`,{
           headers:{apikey:SB_KEY(),Authorization:`Bearer ${SB_KEY()}`}
         }).catch(()=>null);
         const cleared=released?.ok && (await released.json().catch(()=>[])).length>0;

@@ -10,9 +10,25 @@ assert.equal(STOP_WORDS.test('End of my day was great'),false);
 assert.equal(STOP_WORDS.test('stop sending reminders'),true);
 const {default:inbound}=await import('../api/reminders/whatsapp-inbound.js');
 let responseSid='SM'+'a'.repeat(32);
+let failedChannel='sms', releasedChannel;
 let category="UTILITY",approved=true,consent=true,changed=false,sends=[],stops=0,confirmed=0,seen=new Set();
 globalThis.fetch=async(url,init={})=>{
  const u=String(url);
+ if(u.includes('/member_channel?phone=') && new URL(u).searchParams.get('select')==='id')return Response.json([{id:'fixture-member'}]);
+ if(u.includes('/message_log?')){
+   const query=new URL(u).searchParams;
+   if(query.has('or')){
+     const channel=query.get('channel');
+     const match=!channel || channel==='eq.'+failedChannel;
+     return Response.json(match ? [{meta:{code:21612,from:'+14246229513'},created_at:'2026-10-24T08:00:00Z'}] : []);
+   }
+   assert.equal(query.has('channel'),false,'sending caps still apply across channels');
+   return new Response('[]',{headers:{'content-range':'*/0'}});
+ }
+ if(u.includes('/sms_route_holds?')){
+   const channel=new URL(u).searchParams.get('channel');
+   return Response.json(releasedChannel && (!channel || channel==='eq.'+releasedChannel) ? [{released_at:'2026-11-20T08:00:00Z'}] : []);
+ }
  if(u.includes('/Content/')){const sid=u.split('/Content/')[1].split('/')[0];const t=WA_TEMPLATES.find(x=>x.sid===sid);return Response.json(u.endsWith('/ApprovalRequests')?{whatsapp:{status:approved?'approved':'received',category:category}}:{language:'en_US',types:{'twilio/text':{body:changed?'changed':t.body}}});}
  if(u.includes('/rpc/wa_has_consent'))return Response.json(consent);
  if(u.includes('/rpc/wa_stop')){consent=false;stops++;return Response.json(true);}
@@ -37,6 +53,16 @@ const args={to:'+447911123456',channel:'whatsapp',kind:'reminder',lineId:13,time
 approved=false;assert.equal((await sendMessage(args)).blocked,true);assert.equal(sends.length,0);
 approved=true;category='MARKETING';assert.equal((await sendMessage(args)).blocked,true);assert.equal(sends.length,0);category='UTILITY';changed=true;assert.equal((await sendMessage(args)).blocked,true);changed=false;
 consent=false;assert.equal((await sendMessage(args)).blocked,true);consent=true;
+failedChannel='whatsapp';releasedChannel='sms';
+const sameChannel=await sendMessage(args);
+assert.equal(sameChannel.permanent,true);assert.match(sameChannel.error,/21612/);assert.equal(sends.length,0);
+const {maySend}=await import('../api/reminders/_send-cap.js');
+const asChannel=channel=>maySend(args.to,{from:process.env.TWILIO_WHATSAPP_FROM,channel});
+assert.equal((await asChannel('sms')).allow,true);
+releasedChannel='whatsapp';assert.equal((await asChannel('whatsapp')).allow,true);
+failedChannel=null;releasedChannel=undefined;
+assert.equal((await asChannel('sms')).allow,true);assert.equal((await asChannel('whatsapp')).allow,true);
+failedChannel='sms';assert.equal((await asChannel('sms')).permanent,true);
 await sendMessage(args);assert.equal(sends.length,1);assert.equal(sends[0].has('Body'),false);assert.equal(sends[0].get('ContentSid'),WA_TEMPLATES.find(t=>t.id===13).sid);assert.equal(sends[0].has('ContentVariables'),false);
 await sendMessage(args);assert.equal(sends.length,1);
 // Twilio's Message resource permits MM as well as SM; WhatsApp can return MM.

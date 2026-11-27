@@ -538,7 +538,7 @@ export async function sendMessage({ to, body, channel, dryRun = false, kind, day
   //    21 Sep 2026 one wrong word in a welcome dedupe sent four members five
   //    texts each in five minutes and cost Star a member. No caller has to be
   //    correct for this to hold. See _send-cap.js.
-  const guard = await maySend(to, { kind, dayStartISO, from });
+  const guard = await maySend(to, { kind, dayStartISO, from, channel });
   if (!guard.allow) {
     await reportCapHit(to, guard);
     return { sent: false, channel, from, blocked: true, permanent:!!guard.permanent, error: 'send cap: ' + guard.reason };
