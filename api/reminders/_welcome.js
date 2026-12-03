@@ -173,47 +173,50 @@ export async function greetOnce(sb, sendMessage, { memberId, toE164, channel, cu
  *
  * @returns {Promise<{greeted:number, failed:number, detail:Array}>}
  */
-export async function catchUpWelcomes(sb, sendMessage, pickChannel, normalisePhone, log, localMinutesNow, senderFor) {
+export async function catchUpWelcomes(sb, sendMessage, pickChannel, normalisePhone, log, localMinutesNow, senderFor, tickISO = new Date().toISOString()) {
   const out = { greeted: 0, failed: 0, detail: [] };
   try {
-    const res = await sb(
-      'member_channel?select=id,first_name,phone,country_code,channel,timezone&status=eq.active&consent_at=not.is.null&limit=50'
-    );
-    if (!res.ok) return out;
-    const members = await res.json();
-    if (!members.length) return out;
-
-    for (const m of members) {
-      if (m.channel === 'whatsapp') continue;
-      if (out.greeted + out.failed >= MAX_PER_RUN) break;
-
-      // Their clock, never Star's. Checked before anything else so a sleeping
-      // member costs one comparison instead of two database round trips.
-      if (typeof localMinutesNow === 'function') {
-        let hour = null;
-        try { hour = Math.floor(localMinutesNow(m.timezone || 'UTC') / 60); } catch { hour = null; }
-        if (hour !== null && (hour < AWAKE_FROM || hour >= AWAKE_UNTIL)) {
-          out.detail.push({ name: m.first_name, waiting: 'asleep, local hour ' + hour });
-          continue;
-        }
-      }
-
-      const phone = normalisePhone(m.phone, m.country_code);
-      if (!phone.ok) { out.detail.push({ id: m.id, skipped: phone.reason }); continue; }
-
-      const r = await greetOnce(sb, sendMessage, {
-        memberId: m.id,
-        toE164: phone.e164,
-        channel: m.channel || pickChannel(phone.e164),
-        currentFrom: senderFor ? senderFor(phone.e164).from : undefined,
+    let after = null;
+    do {
+      const res = await sb('rpc/reminder_welcome_candidates', {
+        method: 'POST', body: JSON.stringify({ p_tick: tickISO, p_after: after, p_limit: 50 }),
       });
+      if (!res.ok) throw new Error('welcome candidate query failed: ' + res.status);
+      const members = await res.json();
+      after = members.length === 50 ? members[members.length - 1].id : null;
+      for (const m of members) {
+        if (m.channel === 'whatsapp') continue;
+        if (out.greeted + out.failed >= MAX_PER_RUN) break;
 
-      if (r.sent) { out.greeted++; out.detail.push({ name: m.first_name, sent: true }); }
-      else if (r.error) { out.failed++; out.detail.push({ name: m.first_name, error: r.error }); }
-      else out.detail.push({ name: m.first_name, skipped: r.skipped });
-    }
+        // Their clock, never Star's. Checked before anything else so a sleeping
+        // member costs one comparison instead of two database round trips.
+        if (typeof localMinutesNow === 'function') {
+          let hour = null;
+          try { hour = Math.floor(localMinutesNow(m.timezone || 'UTC') / 60); } catch { hour = null; }
+          if (hour !== null && (hour < AWAKE_FROM || hour >= AWAKE_UNTIL)) {
+            out.detail.push({ name: m.first_name, waiting: 'asleep, local hour ' + hour });
+            continue;
+          }
+        }
+
+        const phone = normalisePhone(m.phone, m.country_code);
+        if (!phone.ok) { out.detail.push({ id: m.id, skipped: phone.reason }); continue; }
+
+        const r = await greetOnce(sb, sendMessage, {
+          memberId: m.id,
+          toE164: phone.e164,
+          channel: m.channel || pickChannel(phone.e164),
+          currentFrom: senderFor ? senderFor(phone.e164).from : undefined,
+        });
+
+        if (r.sent) { out.greeted++; out.detail.push({ name: m.first_name, sent: true }); }
+        else if (r.error) { out.failed++; out.detail.push({ name: m.first_name, error: r.error }); }
+        else out.detail.push({ name: m.first_name, skipped: r.skipped });
+      }
+    } while (after && out.greeted + out.failed < MAX_PER_RUN);
   } catch (e) {
-    out.detail.push({ error: String((e && e.message) || e).slice(0, 160) });
+    out.error = String((e && e.message) || e).slice(0, 160);
+    out.detail.push({ error: out.error });
   }
   return out;
 }

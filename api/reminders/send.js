@@ -20,19 +20,16 @@
 //   Why: api/email-writer/send.js sits in this same repo able to mail the whole
 //   database while reporting success. That is what happens without guards.
 
-import { rollDay, dueNow, localDate, localToUtc, seededRng, localMinutesNow } from './_schedule.js';
+import { rollDay, localDate, localToUtc, seededRng, localMinutesNow } from './_schedule.js';
 import { WA_TEMPLATES } from './_whatsapp.js';
 const WA_LINE_IDS = new Set(WA_TEMPLATES.map(t => t.id));
 
-import { LINES, pickLine, render } from './_lines.js';
+import { pickLine, render } from './_lines.js';
 import { normalisePhone, pickChannel, sendMessage, senderFor } from './_channel.js';
 import { healInboundWebhook } from './_webhook-heal.js';
 import { catchUpWelcomes } from './_welcome.js';
 
-// Raised from 200 for the community-wide rollout. This is a blast-radius
-// guard, NOT a roster size: it must stay comfortably above the real number of
-// members so it never silently truncates. If it is ever REACHED, that is a bug
-// or a rollout we did not plan for, and the run below says so out loud.
+// Bound dispatches per tick. Rolling can page farther without sending anything.
 const MAX_MEMBERS = 400;
 const STALE_MIN = 20;        // a "surprise" 4h late isn't a surprise, it's a bug
 const MAX_TRIES_PER_SLOT = 3; // see the retry block below: 21 attempts cost Star his Twilio health score
@@ -101,8 +98,12 @@ export default async function handler(req, res) {
       },
     });
 
+  // Freeze one boundary for rolling, expiry and selection, even when a run overlaps midnight.
+  const tick = new Date();
+  const tickISO = tick.toISOString();
+  const detailed = dryRun || viaQuery || req.query?.details === '1';
   const report = {
-    ranAt: new Date().toISOString(), dryRun,
+    ranAt: tickISO, dryRun,
     // How to read this: armed=true means REMINDERS_LIVE is on and the schedule
     // is sending by itself. armed=false + dryRun=false means someone passed
     // ?live=1 by hand for this one run.
@@ -132,106 +133,47 @@ export default async function handler(req, res) {
   //    then sending nothing is worse than staying quiet.
   if (!dryRun) {
     try {
-      report.welcomes = await catchUpWelcomes(sb, sendMessage, pickChannel, normalisePhone, log, localMinutesNow, senderFor);
+      report.welcomes = await catchUpWelcomes(sb, sendMessage, pickChannel, normalisePhone, log, localMinutesNow, senderFor, tickISO);
     } catch {
       report.welcomes = { error: true };
     }
   }
 
   try {
-    // ── 1. WHO. Active, consented, reminders enabled. ──
-    const q =
-      'member_channel?select=*,message_prefs!inner(*)' +
-      '&status=eq.active' +
-      '&consent_at=not.is.null' +
-      '&message_prefs.type=eq.reminder' +
-      '&message_prefs.enabled=eq.true' +
-      `&limit=${MAX_MEMBERS}`;
-    const listRes = await sb(q);
-    if (!listRes.ok) {
-      return res.status(500).json({ error: 'member query failed', detail: (await listRes.text()).slice(0, 300) });
+    // A failed roll or expiry must not starve existing due slots.
+    let schedulingError = false;
+    try {
+      await rollMissingDays(sb, tickISO, report);
+    } catch (e) {
+      schedulingError = true;
+      report.errors.push({ error: e.message });
     }
-    const members = await listRes.json();
-    report.considered = members.length;
-
-    // ── THE SILENT TRUNCATION. ──
-    //    PostgREST applies `limit` with no ORDER BY, so if the roster ever
-    //    outgrows MAX_MEMBERS the extra members are not skipped-with-a-reason,
-    //    they are never returned at all. No error, no failed send, no row in
-    //    message_log. They would simply stop receiving texts and nothing in
-    //    this system would know. Star found this before the rollout, not after.
-    if (members.length >= MAX_MEMBERS) {
-      try {
-        const { alertStarThrottled } = await import('./_notify.js');
-        await alertStarThrottled({
-          kind: 'roster_at_cap',
-          subject: `🚨 Reminders: the roster hit the ${MAX_MEMBERS} limit`,
-          html:
-            `<p>The reminder run just loaded <b>${members.length}</b> members, which is the ` +
-            `hard limit in <code>send.js</code>.</p>` +
-            `<p>Anyone past that limit is <b>not being loaded at all</b>, so they are ` +
-            `receiving nothing and no error is being recorded against them.</p>` +
-            `<p>Raise <code>MAX_MEMBERS</code> and redeploy.</p>`,
-          detail: { considered: members.length, cap: MAX_MEMBERS },
-          throttleMinutes: 720,
-        });
-      } catch { /* an alert must never stop the send */ }
+    const window = { p_tick: tickISO, p_stale_minutes: STALE_MIN };
+    if (!dryRun) {
+      try { report.dropped_stale = await rpc(sb, 'reminder_expire_slots', window); }
+      catch (e) {
+        schedulingError = true;
+        report.errors.push({ error: e.message });
+      }
+    }
+    const slots = await rpc(sb, 'reminder_due_slots', { ...window, p_limit: MAX_MEMBERS + 1 });
+    if (slots.length > MAX_MEMBERS) {
       report.at_cap = true;
+      const { alertStarThrottled } = await import('./_notify.js');
+      await alertStarThrottled({kind:'due_slots_at_cap', throttleMinutes:60,
+        subject:'Reminder tick reached its dispatch limit',
+        html:'<p>More reminder slots are due than this tick can dispatch. Check the backlog.</p>'}).catch(() => {});
     }
-
-    for (const m of members) {
+    const batches = new Map();
+    for (const slot of slots.slice(0, MAX_MEMBERS)) {
+      if (!batches.has(slot.member_id)) batches.set(slot.member_id, []);
+      batches.get(slot.member_id).push(slot);
+    }
+    report.considered = batches.size;
+    for (const [id, due] of batches) {
+      const m = { ...due[0], id };
       try {
-        const prefs = Array.isArray(m.message_prefs) ? m.message_prefs[0] : m.message_prefs;
         const tz = m.timezone;
-        if (!tz) { report.skipped.push({ id: m.id, why: 'no timezone' }); continue; }
-
-        const today = localDate(tz);
-
-        // ── 2. ROLL their day once. Persisted, so this is idempotent. ──
-        const schedRes = await sb(`message_schedule?member_id=eq.${m.id}&type=eq.reminder&local_date=eq.${today}&select=*`);
-        let sched = schedRes.ok ? await schedRes.json() : [];
-
-        if (!sched.length) {
-          // Seeded by member + date, NOT Math.random. Two cron runs racing at
-          // the start of someone's day now roll the IDENTICAL times, so the
-          // primary key collides and ignore-duplicates drops the second set.
-          // With Math.random they rolled different times, both inserted, and
-          // the member got two or three texts. See seededRng in _schedule.js.
-          const picks = rollDay({ ...prefs }, seededRng(`${m.id}:${today}`));
-          const rows = picks.map(p => ({
-            member_id: m.id, type: 'reminder', local_date: today,
-            send_at_utc: localToUtc(today, p.minutes, tz).toISOString(),   // ← DST-safe
-            slot: p.slot, sent_at: null, line_id: null,
-          }));
-          const ins = await sb('message_schedule', {
-            method: 'POST',
-            headers: { Prefer: 'return=representation,resolution=ignore-duplicates' },
-            body: JSON.stringify(rows),
-          });
-          sched = ins.ok ? await ins.json() : rows;
-          report.rolled++;
-        }
-
-        // ── 3. What's due right now? ──
-        const nowMs = Date.now();
-        const pending = sched.filter(s => !s.sent_at);
-        const due = pending.filter(s => {
-          const t = new Date(s.send_at_utc).getTime();
-          return nowMs >= t && (nowMs - t) <= STALE_MIN * 60_000;
-        });
-        const stale = pending.filter(s => nowMs - new Date(s.send_at_utc).getTime() > STALE_MIN * 60_000);
-
-        // Stale is DROPPED — but LOUDLY. A silent zero is only bad because it's invisible.
-        for (const s of stale) {
-          report.dropped_stale++;
-          await sb(`message_schedule?member_id=eq.${m.id}&type=eq.reminder&local_date=eq.${today}&send_at_utc=eq.${encodeURIComponent(s.send_at_utc)}`, {
-            method: 'PATCH', body: JSON.stringify({ sent_at: new Date().toISOString(), line_id: -1 }),
-          }).catch(() => {});
-          await log(sb, m, { status: 'dropped_stale', meta: { was_due: s.send_at_utc } });
-        }
-
-        if (!due.length) { report.notDue++; continue; }
-
         // ── 4. Pick, render, send. ──
         const histRes = await sb(`message_log?member_id=eq.${m.id}&direction=eq.outbound&order=created_at.desc&limit=${RECENT_WINDOW}&select=line_id`);
         const recent = histRes.ok ? (await histRes.json()).map(r => r.line_id).filter(Boolean) : [];
@@ -241,19 +183,15 @@ export default async function handler(req, res) {
 
         for (const slotRow of due) {
           const channel = m.channel || pickChannel(phone.e164);
-          const line = pickLine({ ...m, ...prefs }, recent, slotRow.slot, channel === 'whatsapp' ? WA_LINE_IDS : null);
+          const line = pickLine(m, recent, slotRow.slot, channel === 'whatsapp' ? WA_LINE_IDS : null);
           if (!line) { report.skipped.push({ id: m.id, why: `no eligible line for slot ${slotRow.slot}` }); continue; }
 
-          // {...m, ...prefs} to mirror pickLine above: valued_action lives on
-          // message_prefs, not member_channel, so render(line, m) silently left
-          // #13's {action} unpersonalised. tomorrow_word/timezone stay on m —
-          // message_prefs has neither column, so the spread can't clobber them.
-          let body = render(line, { ...m, ...prefs });
+          let body = render(line, m);
           if (channel === 'whatsapp') {
             const {waRender} = await import('./_whatsapp.js');
             body = waRender(line.id,m.timezone).rendered;
           }
-          const slotFilter = `member_id=eq.${m.id}&type=eq.reminder&local_date=eq.${today}&send_at_utc=eq.${encodeURIComponent(slotRow.send_at_utc)}`;
+          const slotFilter = `member_id=eq.${m.id}&type=eq.reminder&local_date=eq.${slotRow.local_date}&send_at_utc=eq.${encodeURIComponent(slotRow.send_at_utc)}`;
 
           // ── DEDUPE CLAIM (live only) — the fix for DOUBLE-TEXTING. ──
           //    Vercel can fire the same cron run twice. v1 SENT first and wrote
@@ -264,15 +202,19 @@ export default async function handler(req, res) {
           //    rows back and skips. Skipped in dry-run so dry-runs stay repeatable
           //    and never mark anything sent.
           if (!dryRun) {
-            const claim = await sb(`message_schedule?${slotFilter}&sent_at=is.null`, {
+            const claim = await sb(`message_schedule?${slotFilter}&sent_at=is.null&select=member_id`, {
               method: 'PATCH',
               headers: { Prefer: 'return=representation' },
               body: JSON.stringify({ sent_at: new Date().toISOString(), line_id: line.id }),
             });
-            const claimed = claim.ok ? await claim.json().catch(() => []) : [];
+            if (!claim.ok) throw new Error('slot claim failed: ' + claim.status);
+            const claimed = await claim.json();
             if (!claimed.length) { report.skipped.push({ id: m.id, why: 'slot already claimed — duplicate run avoided' }); continue; }
           }
 
+          // A slot can cross local midnight on a ten minute tick. Charge the
+          // dispatch to the actual sending day; the claim uses the slot's original day.
+          const today = localDate(tz);
           const out = await sendMessage({
             to: phone.e164, body, channel, dryRun, lineId:line.id, timezone:m.timezone,
             // Their midnight, not Star's, so the one-a-day rule counts the day
@@ -281,11 +223,11 @@ export default async function handler(req, res) {
             dispatchKey: `reminder:${phone.e164}:${today}`,
           });
 
-          report.messages.push({ member: m.first_name || m.id, at: slotRow.send_at_utc, slot: slotRow.slot, line: line.id, body });
+          if (detailed) report.messages.push({ member: m.first_name || m.id, at: slotRow.send_at_utc, slot: slotRow.slot, line: line.id, body });
 
-          await log(sb, m, {
+          if (!dryRun) await log(sb, m, {
             body: out.body || body, channel: out.channel, line_id: line.id,
-            status: out.sent ? 'sent' : (out.dryRun ? 'dry_run' : out.unknown ? 'unknown' : out.blocked ? 'blocked' : 'error'),
+            status: out.sent ? 'sent' : (out.unknown ? 'unknown' : out.blocked ? 'blocked' : 'error'),
             provider_sid: out.sid || null,
             meta: { error: out.error, from: out.from, code: out.code, permanent:!!out.permanent },
           });
@@ -348,11 +290,50 @@ export default async function handler(req, res) {
       }
     }
 
-    return res.status(200).json(report);
+    if (!detailed && report.welcomes?.detail) delete report.welcomes.detail;
+    return res.status(schedulingError ? 503 : 200).json(report);
   } catch (err) {
     console.error('reminder cron error:', err);
     return res.status(500).json({ error: 'run failed', detail: String(err?.message || err).slice(0, 300) });
   }
+}
+
+async function rollMissingDays(sb, tickISO, report) {
+  // Keep the seeded JS roll. Only missing local dates cross the network.
+  let after = null;
+  for (;;) {
+    const missing = await rpc(sb, 'reminder_missing_rolls', {
+      p_tick: tickISO, p_after: after, p_limit: MAX_MEMBERS,
+    });
+    if (!missing.length) break;
+    const rows = [];
+    for (const m of missing) {
+      try {
+        const picks = rollDay(m, seededRng(m.id + ':' + m.local_date));
+        rows.push(...picks.map(p => ({
+          member_id: m.id, type: 'reminder', local_date: m.local_date,
+          send_at_utc: localToUtc(m.local_date, p.minutes, m.timezone).toISOString(),
+          slot: p.slot, sent_at: null, line_id: null,
+        })));
+      } catch (e) {
+        report.errors.push({ id: m.id, error: 'daily roll: ' + e.message });
+      }
+    }
+    const inserted = await sb('message_schedule', {
+      method: 'POST', headers: { Prefer: 'return=minimal,resolution=ignore-duplicates' },
+      body: JSON.stringify(rows),
+    });
+    if (!inserted.ok) throw new Error('daily roll insert failed: ' + inserted.status);
+    report.rolled += new Set(rows.map(r => r.member_id)).size;
+    if (missing.length < MAX_MEMBERS) break;
+    after = missing[missing.length - 1].id;
+  }
+}
+
+async function rpc(sb, name, params) {
+  const res = await sb('rpc/' + name, { method: 'POST', body: JSON.stringify(params) });
+  if (!res.ok) throw new Error(name + ' failed: ' + res.status);
+  return res.json();
 }
 
 async function log(sb, member, row) {
