@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Work With Star | 1-on-1 Emotional Fitness Coaching</title>
-  <meta name="description" content="Apply for private 1-on-1 Emotional Fitness coaching with Star Jesse Taylor. Weekly sessions with the full framework applied to your specific patterns." />
+  <meta name="description" content="Apply for private 1-on-1 Emotional Fitness coaching with Star Jesse Taylor. Compare private sessions, coaching packages and monthly group plans." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -28,28 +28,6 @@
     .wws-step h3 { font-size:1.2rem; margin-bottom:10px; }
     .wws-step p { font-size:0.96rem; color:var(--mid-gray); line-height:1.7; margin:0; }
 
-    .wws-packages { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; max-width:1120px; margin:0 auto; align-items:start; }
-    .wws-pkg { position:relative; background:rgba(255,255,255,0.05); border:1px solid rgba(201,168,76,0.28); border-radius:14px; padding:30px 26px 26px; display:flex; flex-direction:column; height:100%; }
-    .wws-pkg.is-recommended { border:2px solid #c9a84c; background:rgba(255,255,255,0.09); box-shadow:0 0 34px rgba(201,168,76,0.22); }
-    .wws-pkg-badge { position:absolute; top:-12px; left:50%; transform:translateX(-50%); background:linear-gradient(90deg,#c9a84c,#f5d478); color:#1a1a2e; font-size:0.66rem; font-weight:900; letter-spacing:0.16em; text-transform:uppercase; padding:5px 16px; border-radius:50px; white-space:nowrap; }
-    .wws-pkg-term { font-size:0.72rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#f5d478; margin-bottom:8px; }
-    .wws-pkg-price { font-size:2.1rem; font-weight:900; color:#fff; line-height:1; margin-bottom:12px; }
-    .wws-pkg-desc { color:rgba(255,255,255,0.74); font-size:0.9rem; line-height:1.7; margin:0 0 18px; }
-    .wws-pkg ul { padding:0; margin:0 0 22px; display:flex; flex-direction:column; gap:8px; flex:1; }
-    .wws-pkg li { display:flex; gap:9px; font-size:0.87rem; color:rgba(255,255,255,0.8); line-height:1.55; }
-    .wws-pkg li span:first-child { color:#f5d478; flex-shrink:0; font-weight:900; }
-    .wws-pkg-cta { background:linear-gradient(90deg,#c9a84c,#f5d478); color:#1a1a2e; font-weight:800; padding:13px 22px; border-radius:8px; font-size:0.92rem; text-align:center; display:block; }
-
-    /* The Intro Session is the actual first step and the only thing most people
-       buy first, so it gets the weight. The packages sit under it. */
-    .wws-intro { position:relative; max-width:1120px; margin:0 auto 54px; background:linear-gradient(135deg,rgba(201,168,76,0.16) 0%,rgba(245,212,120,0.07) 100%); border:2px solid #c9a84c; border-radius:18px; padding:38px 40px; box-shadow:0 0 48px rgba(201,168,76,0.22); display:grid; grid-template-columns:1.35fr 1fr; gap:38px; align-items:center; }
-    .wws-intro-badge { position:absolute; top:-13px; left:40px; background:linear-gradient(90deg,#c9a84c,#f5d478); color:#1a1a2e; font-size:0.68rem; font-weight:900; letter-spacing:0.18em; text-transform:uppercase; padding:6px 18px; border-radius:50px; }
-    .wws-intro-name { font-size:0.78rem; font-weight:800; letter-spacing:0.16em; text-transform:uppercase; color:#f5d478; margin-bottom:10px; }
-    .wws-intro-price { font-size:clamp(2.8rem,6vw,3.6rem); font-weight:900; color:#fff; line-height:1; margin-bottom:14px; }
-    .wws-intro p { color:rgba(255,255,255,0.85); font-size:1rem; line-height:1.75; margin:0 0 16px; }
-    .wws-intro-credit { display:inline-block; background:rgba(245,212,120,0.16); color:#f5d478; font-size:0.86rem; font-weight:800; padding:8px 16px; border-radius:50px; border:1px solid rgba(245,212,120,0.4); }
-    .wws-intro-cta { display:block; background:linear-gradient(90deg,#c9a84c,#f5d478); color:#1a1a2e; font-weight:900; padding:18px 26px; border-radius:10px; font-size:1.05rem; text-align:center; box-shadow:0 10px 30px rgba(201,168,76,0.3); }
-
     /* "What they were dealing with" chips. Every chip below is a condition the
        person names about THEMSELVES in their own recording. Nobody gets a chip
        for something they did not say. */
@@ -69,14 +47,13 @@
 
     @media (max-width:1080px) { .wws-videos { grid-template-columns:repeat(2,1fr); } }
     @media (max-width:900px) {
-      .wws-steps, .wws-packages, .wws-quotes { grid-template-columns:1fr; }
+      .wws-steps, .wws-quotes { grid-template-columns:1fr; }
       .wws-split, .wws-split.split-wide { grid-template-columns:1fr; gap:28px; }
-      .wws-pkg.is-recommended { order:-1; }
-      .wws-intro { grid-template-columns:1fr; gap:24px; padding:34px 26px; }
-      .wws-intro-badge { left:50%; transform:translateX(-50%); white-space:nowrap; }
     }
     @media (max-width:620px) { .wws-videos { grid-template-columns:1fr; gap:28px; } }
   </style>
+  <link rel="stylesheet" href="/css/coaching-prices.css">
+  <script src="/js/coaching-prices.js" defer></script>
 </head>
 <body>
 <!-- Meta Pixel noscript fallback -->
@@ -119,10 +96,10 @@
 <section style="position:relative;background-image:url('images/LA%20Workshop%20May%2030/star-speaking-workshop.png');background-size:cover;background-position:center;min-height:70vh;display:flex;align-items:center;padding:calc(var(--nav-height) + 90px) 0 90px;overflow:hidden;">
   <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.58) 0%,rgba(0,0,0,0.45) 45%,rgba(0,0,0,0.85) 100%);z-index:0;"></div>
   <div class="container" style="position:relative;z-index:1;text-align:center;">
-    <div class="fade-up" style="color:#f6f4ef;opacity:0.92;letter-spacing:0.14em;font-size:0.82rem;font-weight:700;text-transform:uppercase;margin-bottom:24px;">Private Coaching &middot; Application Only</div>
-    <h1 class="fade-up fade-up-delay-1" style="color:#ffffff;font-size:clamp(2rem,4.4vw,3.2rem);max-width:880px;margin:0 auto 20px;text-shadow:0 4px 32px rgba(0,0,0,0.7);">One-on-one coaching with Star.</h1>
+    <div class="fade-up" style="color:#f6f4ef;opacity:0.92;letter-spacing:0.14em;font-size:0.82rem;font-weight:700;text-transform:uppercase;margin-bottom:24px;">Private coaching &middot; By application</div>
+    <h1 class="fade-up fade-up-delay-1" style="color:#ffffff;font-size:clamp(2rem,4.4vw,3.2rem);max-width:880px;margin:0 auto 20px;text-shadow:0 4px 32px rgba(0,0,0,0.7);">One on one coaching with Star.</h1>
     <p class="fade-up fade-up-delay-2" style="color:rgba(255,255,255,0.92);font-size:clamp(1.02rem,2.1vw,1.22rem);line-height:1.7;max-width:660px;margin:0 auto 34px;text-shadow:0 2px 18px rgba(0,0,0,0.6);">The full Emotional Fitness practice built around your exact patterns, week by week, with Star. The goal is that you become your own coach.</p>
-    <a href="apply.html" class="btn btn-primary btn-lg fade-up fade-up-delay-2" style="font-weight:800;">Apply for 1-on-1 Coaching &rarr;</a>
+    <div class="cp-coach-cta"><a href="#packages" class="btn btn-primary btn-lg">Compare coaching prices &darr;</a><a href="/apply">Apply for private coaching &rarr;</a></div>
     <p class="fade-up fade-up-delay-2" style="color:rgba(255,255,255,0.7);font-size:0.9rem;margin:18px 0 0;">Star reads every application and responds within 48 hours.</p>
   </div>
 </section>
@@ -151,6 +128,94 @@
         <div style="font-size:0.85rem;color:var(--cobalt);font-weight:700;margin-top:3px;">1-on-1 Coaching Client</div>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="cp" data-coaching-prices id="packages" aria-labelledby="cp-title">
+  <div class="container">
+    <span class="cp-label">Work with Star</span>
+    <h2 id="cp-title">Choose your level of support.</h2>
+    <p class="cp-lead">Compare private packages, individual sessions and monthly coaching. Your first private session counts as session one of either package.</p>
+    <div data-controls hidden>
+      <div class="cp-controls">
+        <div class="cp-filter" role="group" aria-label="Coaching type">
+          <button type="button" data-filter="all" aria-pressed="true">All options</button>
+          <button type="button" data-filter="private" aria-pressed="false">Private</button>
+          <button type="button" data-filter="group" aria-pressed="false">Group</button>
+          <button type="button" data-filter="monthly" aria-pressed="false">Monthly</button>
+        </div>
+        <label>Max price
+          <select data-limit aria-describedby="cp-unit">
+            <option value="">Any budget</option>
+            <option value="4997">$4,997</option><option value="3497">$3,497</option>
+            <option value="797">$797</option><option value="600">$600</option>
+            <option value="297">$297</option><option value="59">$59</option>
+          </select>
+        </label>
+      </div>
+      <div class="cp-count"><span data-result role="status"></span><button type="button" data-reset hidden>Reset filters</button></div>
+      <p id="cp-unit" class="cp-caption">The limit applies to the full package, one session or one month of membership.</p>
+    </div>
+    <div class="cp-cards" data-set>
+      <article class="cp-card cp-best" data-plan="ten" data-types="private package" data-cost="4997">
+        <div class="cp-tagline"><span class="cp-label">Private coaching</span><strong>Recommended</strong></div>
+        <h3>Ten Weeks</h3><div class="cp-price">$4,997 <small>total</small></div>
+        <p>Eight private sessions. Work with Star weekly, then practice on your own for two weeks at a time and review what happened together.</p>
+        <ul>
+          <li>First session plus 7 visits of 50 minutes each</li>
+          <li>Weeks 1 to 6, then weeks 8 and 10</li>
+          <li>WhatsApp support three times a week</li>
+        </ul>
+        <p class="cp-balance">$4,397 left after your $600 first session.</p>
+        <a class="cp-link" href="/apply-package?plan=ten" aria-label="Apply for Ten Weeks">Apply for Ten Weeks &rarr;</a>
+      </article>
+      <article class="cp-card" data-plan="six" data-types="private package" data-cost="3497">
+        <div class="cp-tagline"><span class="cp-label">Private coaching</span></div>
+        <h3>Six Weeks</h3><div class="cp-price">$3,497 <small>total</small></div>
+        <p>Five private sessions. Focus on one pattern and practice a different response in your everyday life.</p>
+        <ul>
+          <li>First session plus 4 visits of 50 minutes each</li>
+          <li>Weeks 1 to 4, then week 6</li>
+          <li>WhatsApp support three times a week</li>
+        </ul>
+        <p class="cp-balance">$2,897 left after your $600 first session.</p>
+        <a class="cp-link" href="/apply-package?plan=six" aria-label="Apply for Six Weeks">Apply for Six Weeks &rarr;</a>
+      </article>
+    </div>
+    <div class="cp-rows" data-set>
+      <article class="cp-row" data-plan="vip-premium" data-types="monthly private" data-cost="797">
+        <div><span class="cp-label">Monthly private coaching</span><h3>VIP Premium</h3><p>One private session each month, plus the community and weekly Premium group coaching.</p></div>
+        <div class="cp-price">$797 <small>per month</small></div>
+        <a class="cp-link" href="/apply?plan=vip-premium" aria-label="Ask about VIP · VIP Premium">Ask about VIP &rarr;</a>
+      </article>
+      <article class="cp-row" data-plan="return" data-types="private single" data-cost="797">
+        <div><span class="cp-label">Single session</span><h3>Additional private session</h3><p>Already had your first session? Bring a specific situation to work through with Star in 50 minutes.</p></div>
+        <div class="cp-price">$797 <small>per session</small></div>
+        <a class="cp-link" href="/apply?plan=return" aria-label="Request a session · Additional private session">Request a session &rarr;</a>
+      </article>
+      <article class="cp-row" data-plan="assessment" data-types="private single" data-cost="600">
+        <div><span class="cp-label">Single session</span><h3>Personal Assessment and Action Plan</h3><p>Your first private session. In 60 to 75 minutes, identify what keeps the cycle going and choose what to practice next. Available once per new client.</p></div>
+        <div class="cp-price">$600 <small>once</small></div>
+        <a class="cp-link" href="/apply?plan=assessment" aria-label="Apply for a session · Personal Assessment and Action Plan">Apply for a session &rarr;</a>
+      </article>
+      <article class="cp-row" data-plan="vip-standard" data-types="monthly private" data-cost="600">
+        <div><span class="cp-label">Monthly private coaching</span><h3>VIP Standard</h3><p>One private session each month, plus the Standard community and live group calls.</p></div>
+        <div class="cp-price">$600 <small>per month</small></div>
+        <a class="cp-link" href="/apply?plan=vip-standard" aria-label="Ask about VIP · VIP Standard">Ask about VIP &rarr;</a>
+      </article>
+      <article class="cp-row" data-plan="premium" data-types="monthly group" data-cost="297">
+        <div><span class="cp-label">Group coaching</span><h3>Premium</h3><p>Everything in Standard, plus a weekly call in a smaller group. Bring a real situation and work through it with Star.</p></div>
+        <div class="cp-price">$297 <small>per month</small></div>
+        <a class="cp-link" href="https://www.skool.com/starjessetaylor/about" target="_blank" rel="noopener" aria-label="View Premium on Skool">View on Skool &rarr;</a>
+      </article>
+      <article class="cp-row" data-plan="standard" data-types="monthly group" data-cost="59">
+        <div><span class="cp-label">Group coaching</span><h3>Standard</h3><p>Join the Audacity community, attend weekly live group calls with Star and practice alongside other members.</p></div>
+        <div class="cp-price">$59 <small>per month</small></div>
+        <a class="cp-link" href="https://www.skool.com/starjessetaylor/about" target="_blank" rel="noopener" aria-label="View Standard on Skool">View on Skool &rarr;</a>
+      </article>
+    </div>
+    <div class="cp-caption"><strong>Private coaching.</strong> Your first session lasts 60 to 75 minutes. The full $600 goes toward either package. With VIP, the first monthly appointment is your assessment if you are new. Follow ups last 50 minutes.</div>
+    <div class="cp-caption"><strong>Group coaching.</strong> Premium is optional with a private package and costs $297 per month. <a href="/group-coaching">Compare the group plans &rarr;</a></div>
   </div>
 </section>
 
@@ -463,29 +528,28 @@
       </div>
       <div class="wws-step">
         <div class="wws-step-num">2</div>
-        <h3>You do a Intro Session.</h3>
-        <p>Every 1-on-1 package begins here. $600, and it credits 100% toward whichever package you choose. You walk in unclear and walk out with a real map of your patterns and the first action to take.</p>
+        <h3>We meet for your first session.</h3>
+        <p>Your Personal Assessment and Action Plan is $600 for 60 to 75 minutes. We look at what keeps the pattern going and choose your first practice.</p>
       </div>
       <div class="wws-step">
         <div class="wws-step-num">3</div>
-        <h3>You choose your depth.</h3>
-        <p>Six weeks, ten weeks, or five months of weekly 1-on-1 sessions. You pick based on how far you want to go, after Star has seen where you actually are.</p>
+        <h3>You decide how to continue.</h3>
+        <p>Use the plan on your own or choose a package lasting ten or six weeks. Your first session counts as session one, with the full $600 credited to your package.</p>
       </div>
     </div>
 
     <div class="text-center fade-up" style="margin-top:44px;">
       <a href="apply.html" class="btn btn-primary btn-lg">Apply for 1-on-1 Coaching &rarr;</a>
-      <p style="font-size:0.95rem;color:var(--mid-gray);margin:16px 0 0;">Already sure? <a href="https://buy.stripe.com/eVq9ASfQH8Rf3KE9wJcMM1m" target="_blank" rel="noopener" style="color:var(--cobalt);font-weight:700;text-decoration:underline;">Book your Intro Session directly &rarr;</a></p>
     </div>
   </div>
 </section>
 
-<!-- WHAT HAPPENS IN THE Intro Session -->
+<!-- First session -->
 <section class="section-pad" style="background:var(--light-gray);">
   <div class="container">
     <div class="text-center fade-up" style="margin-bottom:8px;">
-      <span class="section-label">The Intro Session</span>
-      <h2 class="section-title" style="margin-top:12px;">What Happens In The Intro Session.</h2>
+      <span class="section-label">Personal Assessment and Action Plan</span>
+      <h2 class="section-title" style="margin-top:12px;">What Happens In Your First Session.</h2>
       <p style="color:var(--mid-gray);max-width:620px;margin:18px auto 0;font-size:1rem;line-height:1.7;">Real coaching from minute one. Not a consultation.</p>
     </div>
     <div class="values-grid fade-up">
@@ -508,95 +572,19 @@
   </div>
 </section>
 
-<!-- THE PACKAGES -->
-<section style="background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);padding:90px 0;" id="packages">
+
+<section style="background:#102943;padding:44px 0 60px;">
   <div class="container">
-    <div class="text-center fade-up" style="max-width:680px;margin:0 auto 54px;">
-      <span class="section-label" style="color:#f5d478;">The Investment</span>
-      <h2 style="color:#fff;font-size:clamp(1.8rem,3.6vw,2.4rem);margin:12px 0 16px;line-height:1.2;">Everyone starts with the Intro Session.</h2>
-      <p style="color:rgba(255,255,255,0.78);font-size:1.05rem;line-height:1.75;margin:0;">You do not have to pick a package today. You book one session, and what you pay for it comes straight off whichever package you choose after.</p>
-    </div>
-
-    <!-- THE INTRO SESSION · the real first step, so it leads -->
-    <div class="wws-intro fade-up">
-      <div class="wws-intro-badge">Start here</div>
-      <div>
-        <div class="wws-intro-name">The Intro Session &middot; 50 minutes</div>
-        <div class="wws-intro-price">$600</div>
-        <p>Walk in unclear. Walk out with a real map of your patterns and the first action to take. I ask specific questions to uncover your compulsions, behavioral blocks, and exactly what is keeping you stuck. Real coaching from minute one. Not a consultation.</p>
-        <span class="wws-intro-credit">100% credits toward any 1-on-1 package</span>
-      </div>
-      <div>
-        <a href="https://buy.stripe.com/eVq9ASfQH8Rf3KE9wJcMM1m" class="wws-intro-cta" target="_blank" rel="noopener">Book Your Intro Session &rarr;</a>
-        <p style="color:rgba(255,255,255,0.6);font-size:0.87rem;margin:14px 0 0;text-align:center;">Not sure yet? <a href="apply.html" style="color:#f5d478;text-decoration:underline;">Apply first</a> and Star will tell you if it is a fit.</p>
-        <p style="color:rgba(255,255,255,0.5);font-size:0.82rem;margin:10px 0 0;text-align:center;">Have a question? <a href="mailto:starjessetaylor@gmail.com" style="color:#f5d478;">starjessetaylor@gmail.com</a></p>
-      </div>
-    </div>
-
-    <div class="text-center fade-up" style="max-width:640px;margin:0 auto 40px;">
-      <h3 style="color:#fff;font-size:clamp(1.3rem,2.6vw,1.7rem);margin:0 0 10px;">Then you choose how far you want to go.</h3>
-      <p style="color:rgba(255,255,255,0.7);font-size:0.98rem;line-height:1.7;margin:0;">Every package is weekly 1-on-1 sessions with Star. You pick after he has seen where you actually are.</p>
-    </div>
-
-    <div class="wws-packages fade-up">
-
-      <div class="wws-pkg">
-        <div class="wws-pkg-term">Six Weeks</div>
-        <div class="wws-pkg-price">$3,997</div>
-        <p class="wws-pkg-desc">Total investment. $3,397 remaining after your $600 Intro Session credit.</p>
-        <p class="wws-pkg-desc">A deep transformation built around your specific goals and the patterns uncovered in your Intro Session. We remove what is blocking you and build structure that moves you forward with clarity and momentum.</p>
-        <ul>
-          <li><span>&#10003;</span><span>6 new weekly 1-on-1 sessions with Star after your Intro Session</span></li>
-          <li><span>&#10003;</span><span>Built around your specific patterns from the Intro Session</span></li>
-          <li><span>&#10003;</span><span>The Emotional Fitness framework applied to you specifically</span></li>
-        </ul>
-        <a href="apply-package.html" class="wws-pkg-cta">Apply for This Package</a>
-      </div>
-
-      <div class="wws-pkg is-recommended">
-        <div class="wws-pkg-badge">Most Recommended</div>
-        <div class="wws-pkg-term" style="margin-top:8px;">Ten Weeks</div>
-        <div class="wws-pkg-price">$5,497</div>
-        <p class="wws-pkg-desc">Total investment. $4,897 remaining after your $600 Intro Session credit.</p>
-        <p class="wws-pkg-desc">Everything in the 6-week package, plus I teach you how to become your own coach. You leave not just transformed but equipped to keep moving forward by yourself with stability and skill.</p>
-        <ul>
-          <li><span>&#10003;</span><span>10 new weekly 1-on-1 sessions with Star after your Intro Session</span></li>
-          <li><span>&#10003;</span><span>Everything in the 6-week package</span></li>
-          <li><span>&#10003;</span><span>I teach you to become your own coach</span></li>
-          <li><span>&#10003;</span><span>Tools to keep moving forward on your own after we finish</span></li>
-        </ul>
-        <a href="apply-package.html" class="wws-pkg-cta">Apply for This Package</a>
-      </div>
-
-      <div class="wws-pkg">
-        <div class="wws-pkg-term">Five Months</div>
-        <div class="wws-pkg-price">$9,997</div>
-        <p class="wws-pkg-desc">The deepest version of this work. Twenty-two weekly 1-on-1 sessions across all five months.</p>
-        <ul>
-          <li><span>&#10003;</span><span>22 weekly 1-on-1 sessions</span></li>
-        </ul>
-        <a href="apply-package.html" class="wws-pkg-cta">Apply for This Package</a>
-      </div>
-
-    </div>
-
-    <div class="fade-up" id="wws-notes" style="max-width:900px;margin:44px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-      <div style="background:rgba(201,168,76,0.10);border:1px solid rgba(201,168,76,0.28);border-radius:12px;padding:22px 24px;">
+    <div style="color:white;max-width:760px;margin:auto;line-height:1.7;">
+      <p><strong>WhatsApp support.</strong> During your package, send brief questions and updates about your practice. Star responds three times a week.</p>
+      <p style="margin-top:16px"><strong>Payment.</strong> Apply first. If you and Star decide to work together, you will receive wire instructions privately. Payments for Skool memberships stay on Skool. Ask Star about payment plans.</p>
         <p style="color:rgba(255,255,255,0.85);font-size:0.94rem;line-height:1.7;margin:0;"><strong style="color:#f5d478;">Who I work with.</strong> You must be a respectful, good-hearted person who is willing to practice the tools I give you. I care deeply about who I work with.</p>
-      </div>
-      <div style="background:rgba(201,168,76,0.10);border:1px solid rgba(201,168,76,0.28);border-radius:12px;padding:22px 24px;">
-        <p style="color:rgba(255,255,255,0.85);font-size:0.94rem;line-height:1.7;margin:0;"><strong style="color:#f5d478;">Payment plans.</strong> Available after talking with Star. Have a question first? <a href="mailto:starjessetaylor@gmail.com" style="color:#f5d478;text-decoration:underline;">starjessetaylor@gmail.com</a></p>
-      </div>
     </div>
-
     <div class="fade-up" style="max-width:760px;margin:36px auto 0;padding:24px 28px;background:rgba(255,255,255,0.05);border:1px solid rgba(245,212,120,0.22);border-radius:12px;">
       <p style="color:rgba(255,255,255,0.86);font-size:0.98rem;line-height:1.8;margin:0;font-style:italic;text-align:center;">"Most coaches want you to need them. My entire approach is built around the opposite. I teach you how to become your own coach, your own authority, and how to trust your own instincts. The goal is not dependency. The goal is that you graduate."</p>
       <p style="color:#f5d478;font-size:0.88rem;font-weight:700;margin:14px 0 0;text-align:center;">Star Jesse Taylor</p>
     </div>
   </div>
-  <style>
-    @media (max-width:720px) { #wws-notes { grid-template-columns:1fr !important; } }
-  </style>
 </section>
 
 <!-- BOTTOM CTA -->

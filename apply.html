@@ -20,6 +20,8 @@
   <script src="js/tracking.js" async></script>
   <script src="js/announcement-bar.js" defer></script>
   <script src="/js/posthog-init.js"></script>
+  <link rel="stylesheet" href="/css/coaching-prices.css">
+  <script src="/js/coaching-prices.js" defer></script>
 </head>
 <body>
 <!-- Meta Pixel noscript fallback -->
@@ -63,7 +65,7 @@
   <div class="container">
     <span class="section-label fade-up">Application</span>
     <h1 class="fade-up fade-up-delay-1">Apply to Work With Star.</h1>
-    <p class="fade-up fade-up-delay-2">This is for people who are done waiting and ready to do the work.</p>
+    <p class="fade-up fade-up-delay-2">Start with a private session from $600 or join group coaching from $59 a month.</p>
   </div>
 </section>
 
@@ -78,20 +80,33 @@
         <span>Star personally reviews every application. If you are a fit, you will hear back within 48 hours.</span>
       </div>
 
-      <!-- INVESTMENT FLOOR ROUTING NOTICE -->
-      <div class="fade-up" style="background:#fff7ed;border:1.5px solid #f59e0b;border-radius:12px;padding:18px 22px;margin-bottom:24px;font-size:0.96rem;line-height:1.65;color:#7a3e00;">
-        <strong style="display:block;color:#7a3e00;margin-bottom:6px;font-size:1.02rem;">1-on-1 coaching with Star starts at $600.</strong>
-        If you are not ready for 1-on-1 yet, the Community ($59/mo) and the book ($29.99) are the best places to begin. <strong>Ongoing 1-on-1 coaching is not offered under $600.</strong>
-        <div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;">
-          <a href="community.html" style="color:#9a4d00;font-weight:700;text-decoration:underline;">Join the Community &rarr;</a>
-          <a href="book.html" style="color:#9a4d00;font-weight:700;text-decoration:underline;">Get the book &rarr;</a>
+      <div class="cp-start">
+        <h2>Before you apply</h2>
+        <div class="cp-startgrid">
+          <div>Private coaching<strong>From $600</strong>First session</div>
+          <a href="/group-coaching">Group coaching<strong>From $59 a month</strong>View group plans &rarr;</a>
         </div>
+        <p>Your $600 Personal Assessment and Action Plan lasts 60 to 75 minutes. If you continue with a package, it counts as the first session and the full $600 goes toward the price. Each follow up is 50 minutes.</p>
+        <p style="margin-top:10px">Premium group coaching is $297 per month and optional with a private package. <a href="/services#packages">Compare all prices &rarr;</a></p>
       </div>
-
       <!-- THE FORM -->
       <form id="applicationForm" novalidate>
         <div class="hp-field" aria-hidden="true"><label>Website (do not fill): <input type="text" name="website_url" tabindex="-1" autocomplete="off"></label></div>
-
+        <div class="cp-start cp-choice" style="padding:20px;">
+          <label for="investment">Which type of private coaching interests you? <span aria-hidden="true">*</span></label>
+          <select data-coaching-choice id="investment" name="investment" aria-describedby="cp-selection" required>
+            <option value="" disabled selected>Choose an option</option>
+            <option data-key="ten" data-detail="8 sessions in weeks 1 to 6, 8 and 10. $4,397 remaining after credit. WhatsApp support three times a week." value="$4,997 total · Ten Weeks">$4,997 total · Ten Weeks</option>
+            <option data-key="six" data-detail="5 sessions in weeks 1 to 4 and 6. $2,897 remaining after credit. WhatsApp support three times a week." value="$3,497 total · Six Weeks">$3,497 total · Six Weeks</option>
+            <option data-key="vip-premium" data-detail="One private session each month, plus the community and weekly Premium group coaching. For new clients, the first monthly appointment is the assessment. VIP payments stay on Skool." value="$797 per month · VIP Premium">$797 per month · VIP Premium</option>
+            <option data-key="return" data-detail="Already had your first session? Bring a specific situation to work through with Star in 50 minutes." value="$797 per session · Additional private session">$797 per session · Additional private session</option>
+            <option data-key="assessment" data-detail="Your first private session. In 60 to 75 minutes, identify what keeps the cycle going and choose what to practice next. Available once per new client." value="$600 once · Personal Assessment and Action Plan">$600 once · Personal Assessment and Action Plan</option>
+            <option data-key="vip-standard" data-detail="One private session each month, plus the Standard community and live group calls. For new clients, the first monthly appointment is the assessment. VIP payments stay on Skool." value="$600 per month · VIP Standard">$600 per month · VIP Standard</option>
+            <option value="Open to Star’s recommendation">I would like Star’s recommendation</option>
+          </select>
+          <p id="cp-selection" role="status" data-choice-info hidden></p>
+          <p>There is no charge to apply. Website coaching payments are by wire after acceptance. Skool members pay through Skool.</p>
+        </div>
         <!-- SECTION 1: About You -->
         <div class="form-section fade-up">
           <div class="form-section-title">Section 1: About You</div>
@@ -254,17 +269,6 @@
             </select>
           </div>
 
-          <div class="form-group">
-            <label for="investment">What investment level fits you right now? <span>*</span></label>
-            <select id="investment" name="investment" required>
-              <option value="" disabled selected>Select one</option>
-              <option value="$600 &middot; Intro Session">$600. I am ready for a 50-minute Intro Session with Star.</option>
-              <option value="$3,997 &middot; 1-on-1 Six Week Package">$3,997. I am ready for the 1-on-1 Six Week Package.</option>
-              <option value="$5,497 &middot; 1-on-1 Ten Week Package">$5,497. I am ready for the 1-on-1 Ten Week Package.</option>
-              <option value="$9,997 &middot; 1-on-1 Five Month Package">$9,997. I am ready for the 1-on-1 Five Month Package.</option>
-              <option value="Results matter more than cost">Results matter more than cost. Star, tell me what fits.</option>
-            </select>
-          </div>
 
           <div class="form-group">
             <label>On a scale of 1 to 10, how committed are you to doing this work? <span>*</span></label>
@@ -319,7 +323,7 @@
       <div class="form-confirmation" id="formConfirmation">
         <div class="confirm-icon"></div>
         <h3>Application Received.</h3>
-        <p>Thank you. Star personally reads every application. You will hear back within 48 hours.</p>
+        <p>Thank you. Star personally reads every application. If it is a fit, you will hear back within 48 hours.</p>
 
         <div style="margin-top:24px;padding:20px;background:var(--off-white);border:1px solid var(--light-gray);border-radius:10px;text-align:center;">
           <p style="margin:0 0 14px;font-weight:600;color:var(--charcoal);">One more step: send Star a DM so he knows your application is in.</p>

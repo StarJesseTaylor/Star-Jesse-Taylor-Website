@@ -61,6 +61,8 @@
   <script src="js/tracking.js" async></script>
   <script src="js/announcement-bar.js" defer></script>
   <script src="/js/posthog-init.js"></script>
+  <link rel="stylesheet" href="/css/coaching-prices.css">
+  <script src="/js/coaching-prices.js" defer></script>
 </head>
 <body>
 <!-- Meta Pixel noscript fallback -->
@@ -711,98 +713,92 @@
 </section>
 </div>
 
-<!-- CHOOSE YOUR PATH · PRICING OPTIONS -->
-<section class="offerings-section" style="background:var(--light-gray);">
+<section class="cp" data-coaching-prices id="pricing" aria-labelledby="cp-title">
   <div class="container">
-    <div class="text-center fade-up" style="margin-bottom:14px;">
-      <span class="section-label">Work With Star</span>
-      <h2 class="section-title">Choose your level of support.</h2>
+    <span class="cp-label">Work with Star</span>
+    <h2 id="cp-title">Choose your level of support.</h2>
+    <p class="cp-lead">Compare private packages, individual sessions and monthly coaching. Your first private session counts as session one of either package.</p>
+    <div data-controls hidden>
+      <div class="cp-controls">
+        <div class="cp-filter" role="group" aria-label="Coaching type">
+          <button type="button" data-filter="all" aria-pressed="true">All options</button>
+          <button type="button" data-filter="private" aria-pressed="false">Private</button>
+          <button type="button" data-filter="group" aria-pressed="false">Group</button>
+          <button type="button" data-filter="monthly" aria-pressed="false">Monthly</button>
+        </div>
+        <label>Max price
+          <select data-limit aria-describedby="cp-unit">
+            <option value="">Any budget</option>
+            <option value="4997">$4,997</option><option value="3497">$3,497</option>
+            <option value="797">$797</option><option value="600">$600</option>
+            <option value="297">$297</option><option value="59">$59</option>
+          </select>
+        </label>
+      </div>
+      <div class="cp-count"><span data-result role="status"></span><button type="button" data-reset hidden>Reset filters</button></div>
+      <p id="cp-unit" class="cp-caption">The limit applies to the full package, one session or one month of membership.</p>
     </div>
-    <p class="section-subtitle" style="text-align:center;max-width:640px;margin:0 auto 50px;">Pick how directly you want to work with me. Start with personal coaching, and if that is out of budget right now, the community is always open.</p>
-
-    <div class="tiers-grid fade-up">
-
-      <!-- 1 ON 1 (highest, anchor) -->
-      <div class="tier-card">
-        <div class="tier-name">1-on-1 With Star</div>
-        <div class="tier-who">The most direct way</div>
-        <div class="tier-price">$600<span class="tier-per">/session</span></div>
-        <div class="tier-line">My full attention on you and your specific patterns.</div>
-        <ul class="tier-feats">
-          <li><span class="tk">&#10003;</span><span>A private session, one on one with me</span></li>
-          <li><span class="tk">&#10003;</span><span>Your specific patterns, mapped and worked in real time</span></li>
-          <li><span class="tk">&#10003;</span><span>The fastest path from stuck to living your life</span></li>
-          <li><span class="tk">&#10003;</span><span>Application only, so I can give it my full focus</span></li>
+    <div class="cp-cards" data-set>
+      <article class="cp-card cp-best" data-plan="ten" data-types="private package" data-cost="4997">
+        <div class="cp-tagline"><span class="cp-label">Private coaching</span><strong>Recommended</strong></div>
+        <h3>Ten Weeks</h3><div class="cp-price">$4,997 <small>total</small></div>
+        <p>Eight private sessions. Work with Star weekly, then practice on your own for two weeks at a time and review what happened together.</p>
+        <ul>
+          <li>First session plus 7 visits of 50 minutes each</li>
+          <li>Weeks 1 to 6, then weeks 8 and 10</li>
+          <li>WhatsApp support three times a week</li>
         </ul>
-        <a href="apply.html" class="tier-cta cta-solid">Apply for 1-on-1</a>
-      </div>
-
-      <!-- GROUP COACHING 297 (highlighted) -->
-      <div class="tier-card tier-feature">
-        <span class="tier-tag">Most personal group</span>
-        <div class="tier-name">Group Coaching</div>
-        <div class="tier-who">A smaller room</div>
-        <div class="tier-price">$297<span class="tier-per">/mo</span></div>
-        <div class="tier-line">A smaller group than the 170-person community, where you actually get coached.</div>
-        <ul class="tier-feats">
-          <li><span class="tk">&#10003;</span><span>Personally coached on your actual life, not general theory</span></li>
-          <li><span class="tk">&#10003;</span><span>We work on your belief systems and root patterns</span></li>
-          <li><span class="tk">&#10003;</span><span>A flowing back-and-forth: bring me your real situations</span></li>
-          <li><span class="tk">&#10003;</span><span>More structure built around where you are going</span></li>
-          <li><span class="tk">&#10003;</span><span>Everything in the Community, included</span></li>
+        <p class="cp-balance">$4,397 left after your $600 first session.</p>
+        <a class="cp-link" href="/apply-package?plan=ten" aria-label="Apply for Ten Weeks">Apply for Ten Weeks &rarr;</a>
+      </article>
+      <article class="cp-card" data-plan="six" data-types="private package" data-cost="3497">
+        <div class="cp-tagline"><span class="cp-label">Private coaching</span></div>
+        <h3>Six Weeks</h3><div class="cp-price">$3,497 <small>total</small></div>
+        <p>Five private sessions. Focus on one pattern and practice a different response in your everyday life.</p>
+        <ul>
+          <li>First session plus 4 visits of 50 minutes each</li>
+          <li>Weeks 1 to 4, then week 6</li>
+          <li>WhatsApp support three times a week</li>
         </ul>
-        <a href="https://www.skool.com/starjessetaylor" target="_blank" rel="noopener" class="tier-cta cta-gold">Join group coaching</a>
-      </div>
-
-      <!-- COMMUNITY (lowest, budget option) -->
-      <div class="tier-card">
-        <div class="tier-name">The Community</div>
-        <div class="tier-who">If coaching is out of budget, start here</div>
-        <div class="tier-price">$59<span class="tier-per">/mo</span></div>
-        <div class="tier-line">The room full of people doing this with you.</div>
-        <ul class="tier-feats">
-          <li><span class="tk">&#10003;</span><span>Weekly live calls with me</span></li>
-          <li><span class="tk">&#10003;</span><span>A like-minded community so you are not doing this alone</span></li>
-          <li><span class="tk">&#10003;</span><span>Videos built around your exact problems</span></li>
-          <li><span class="tk">&#10003;</span><span>The full method, step by step</span></li>
-        </ul>
-        <div class="tier-proof">&ldquo;It has already changed my life and mindset in ways that 15 years of therapy, medication, and self-help books could not do.&rdquo;<span class="tier-proof-name">Caitlin F &middot; Community Member</span></div>
-        <div class="tier-note">$69 soon. Whatever price you join at, you keep forever.</div>
-        <a href="https://www.skool.com/starjessetaylor" target="_blank" rel="noopener" class="tier-cta cta-outline">Join the community</a>
-      </div>
-
+        <p class="cp-balance">$2,897 left after your $600 first session.</p>
+        <a class="cp-link" href="/apply-package?plan=six" aria-label="Apply for Six Weeks">Apply for Six Weeks &rarr;</a>
+      </article>
     </div>
+    <div class="cp-rows" data-set>
+      <article class="cp-row" data-plan="vip-premium" data-types="monthly private" data-cost="797">
+        <div><span class="cp-label">Monthly private coaching</span><h3>VIP Premium</h3><p>One private session each month, plus the community and weekly Premium group coaching.</p></div>
+        <div class="cp-price">$797 <small>per month</small></div>
+        <a class="cp-link" href="/apply?plan=vip-premium" aria-label="Ask about VIP · VIP Premium">Ask about VIP &rarr;</a>
+      </article>
+      <article class="cp-row" data-plan="return" data-types="private single" data-cost="797">
+        <div><span class="cp-label">Single session</span><h3>Additional private session</h3><p>Already had your first session? Bring a specific situation to work through with Star in 50 minutes.</p></div>
+        <div class="cp-price">$797 <small>per session</small></div>
+        <a class="cp-link" href="/apply?plan=return" aria-label="Request a session · Additional private session">Request a session &rarr;</a>
+      </article>
+      <article class="cp-row" data-plan="assessment" data-types="private single" data-cost="600">
+        <div><span class="cp-label">Single session</span><h3>Personal Assessment and Action Plan</h3><p>Your first private session. In 60 to 75 minutes, identify what keeps the cycle going and choose what to practice next. Available once per new client.</p></div>
+        <div class="cp-price">$600 <small>once</small></div>
+        <a class="cp-link" href="/apply?plan=assessment" aria-label="Apply for a session · Personal Assessment and Action Plan">Apply for a session &rarr;</a>
+      </article>
+      <article class="cp-row" data-plan="vip-standard" data-types="monthly private" data-cost="600">
+        <div><span class="cp-label">Monthly private coaching</span><h3>VIP Standard</h3><p>One private session each month, plus the Standard community and live group calls.</p></div>
+        <div class="cp-price">$600 <small>per month</small></div>
+        <a class="cp-link" href="/apply?plan=vip-standard" aria-label="Ask about VIP · VIP Standard">Ask about VIP &rarr;</a>
+      </article>
+      <article class="cp-row" data-plan="premium" data-types="monthly group" data-cost="297">
+        <div><span class="cp-label">Group coaching</span><h3>Premium</h3><p>Everything in Standard, plus a weekly call in a smaller group. Bring a real situation and work through it with Star.</p></div>
+        <div class="cp-price">$297 <small>per month</small></div>
+        <a class="cp-link" href="https://www.skool.com/starjessetaylor/about" target="_blank" rel="noopener" aria-label="View Premium on Skool">View on Skool &rarr;</a>
+      </article>
+      <article class="cp-row" data-plan="standard" data-types="monthly group" data-cost="59">
+        <div><span class="cp-label">Group coaching</span><h3>Standard</h3><p>Join the Audacity community, attend weekly live group calls with Star and practice alongside other members.</p></div>
+        <div class="cp-price">$59 <small>per month</small></div>
+        <a class="cp-link" href="https://www.skool.com/starjessetaylor/about" target="_blank" rel="noopener" aria-label="View Standard on Skool">View on Skool &rarr;</a>
+      </article>
+    </div>
+    <div class="cp-caption"><strong>Private coaching.</strong> Your first session lasts 60 to 75 minutes. The full $600 goes toward either package. With VIP, the first monthly appointment is your assessment if you are new. Follow ups last 50 minutes.</div>
+    <div class="cp-caption"><strong>Group coaching.</strong> Premium is optional with a private package and costs $297 per month. <a href="/group-coaching">Compare the group plans &rarr;</a></div>
   </div>
-
-  <style>
-    .tiers-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;align-items:stretch;max-width:1080px;margin:0 auto;}
-    .tier-card{background:#fff;border-radius:18px;padding:34px 28px;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(10,25,41,.08);border:1px solid rgba(10,25,41,.06);}
-    .tier-feature{background:linear-gradient(165deg,#0a1929,#0d2540);color:#fff;border:none;transform:translateY(-10px);box-shadow:0 20px 55px rgba(10,25,41,.35);}
-    .tier-name{font-size:1.32rem;font-weight:800;margin-bottom:4px;color:var(--charcoal);}
-    .tier-feature .tier-name{color:#fff;}
-    .tier-who{font-size:.8rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--cobalt);margin-bottom:18px;min-height:2.4em;display:flex;align-items:center;}
-    .tier-feature .tier-who{color:#f5d478;}
-    .tier-price{font-size:2.5rem;font-weight:900;line-height:1;margin-bottom:4px;color:var(--charcoal);}
-    .tier-feature .tier-price{color:#fff;}
-    .tier-per{font-size:1rem;font-weight:700;color:var(--mid-gray);}
-    .tier-feature .tier-per{color:rgba(255,255,255,.7);}
-    .tier-line{font-size:.95rem;color:var(--mid-gray);line-height:1.5;margin-bottom:22px;}
-    .tier-feature .tier-line{color:rgba(255,255,255,.82);}
-    .tier-feats{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:13px;}
-    .tier-feats li{display:flex;gap:11px;align-items:flex-start;font-size:.96rem;line-height:1.45;color:var(--charcoal);}
-    .tier-feature .tier-feats li{color:#fff;}
-    .tk{flex-shrink:0;width:21px;height:21px;border-radius:50%;background:var(--cobalt);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.7rem;margin-top:1px;}
-    .tier-feature .tk{background:#f5d478;color:#0a1929;}
-    .tier-note{font-size:.84rem;font-weight:700;color:#b8860b;margin-bottom:14px;}
-    .tier-proof{font-size:.85rem;line-height:1.5;color:var(--charcoal);font-style:italic;background:rgba(27,108,168,.06);border-left:3px solid var(--cobalt);border-radius:8px;padding:12px 14px;margin-bottom:16px;}
-    .tier-proof-name{display:block;font-style:normal;font-weight:700;color:var(--cobalt);font-size:.78rem;margin-top:7px;}
-    .tier-tag{display:inline-block;background:#f5d478;color:#0a1929;font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:5px 13px;border-radius:50px;margin-bottom:16px;align-self:flex-start;}
-    .tier-cta{margin-top:auto;display:block;text-align:center;font-weight:800;padding:16px 22px;border-radius:50px;text-decoration:none;font-size:1.02rem;}
-    .cta-solid{background:var(--cobalt);color:#fff;}
-    .cta-gold{background:#f5d478;color:#0a1929;box-shadow:0 12px 30px rgba(245,212,120,.3);}
-    .cta-outline{background:transparent;color:var(--cobalt);border:2px solid var(--cobalt);}
-    @media(max-width:900px){ .tiers-grid{grid-template-columns:1fr;max-width:420px;} .tier-feature{transform:none;} }
-  </style>
 </section>
 
 

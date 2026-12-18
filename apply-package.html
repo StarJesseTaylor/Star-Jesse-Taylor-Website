@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Apply for a Coaching Package | Star Jesse Taylor</title>
-  <meta name="description" content="Apply for the 6-Week, 10-Week, or 5-Month Coaching Package with Star Jesse Taylor. Star personally reviews every application." />
+  <meta name="description" content="Apply for the Ten Week or Six Week coaching package with Star Jesse Taylor. Star personally reviews every application." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -20,6 +20,8 @@
   <script src="js/tracking.js" async></script>
   <script src="js/announcement-bar.js" defer></script>
   <script src="/js/posthog-init.js"></script>
+  <link rel="stylesheet" href="/css/coaching-prices.css">
+  <script src="/js/coaching-prices.js" defer></script>
 </head>
 <body>
 <!-- Meta Pixel noscript fallback -->
@@ -63,52 +65,46 @@
   <div class="container">
     <span class="section-label fade-up">Package Application</span>
     <h1 class="fade-up fade-up-delay-1">Apply for a Coaching Package.</h1>
-    <p class="fade-up fade-up-delay-2">This application is for the 6-Week, 10-Week, and 5-Month Coaching Packages. Star personally reads every application.</p>
+    <p class="fade-up fade-up-delay-2">Start with a private session from $600 or join group coaching from $59 a month.</p>
   </div>
 </section>
-
-<!-- PACKAGE OVERVIEW -->
-<section style="background:var(--light-gray);padding:56px 0;">
-  <div class="container">
-    <div class="pkg-overview-grid fade-up" style="max-width:1000px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;">
-      <div style="background:var(--white);border:1px solid var(--light-gray);border-radius:14px;padding:28px 24px;">
-        <div style="font-size:0.72rem;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:var(--cobalt);margin-bottom:10px;">6 Week Package</div>
-        <div style="font-size:2rem;font-weight:900;color:var(--charcoal);margin-bottom:10px;">$3,997</div>
-        <p style="color:var(--mid-gray);font-size:0.9rem;line-height:1.7;margin:0;">A deep transformation built around your specific goals and patterns. We remove what is blocking you and build structure that moves you forward with clarity and momentum.</p>
-      </div>
-      <div style="background:var(--white);border:2px solid var(--cobalt);border-radius:14px;padding:28px 24px;box-shadow:var(--shadow);">
-        <div style="font-size:0.72rem;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:var(--cobalt);margin-bottom:10px;">10 Week Package</div>
-        <div style="font-size:2rem;font-weight:900;color:var(--charcoal);margin-bottom:10px;">$5,497</div>
-        <p style="color:var(--mid-gray);font-size:0.9rem;line-height:1.7;margin:0;">Everything in the 6-Week, plus I teach you how to become your own coach. You leave not just transformed but equipped. Includes weekly 1-on-1 sessions.</p>
-      </div>
-      <div style="background:var(--white);border:1px solid var(--light-gray);border-radius:14px;padding:28px 24px;">
-        <div style="font-size:0.72rem;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:var(--cobalt);margin-bottom:10px;">5 Month Package</div>
-        <div style="font-size:2rem;font-weight:900;color:var(--charcoal);margin-bottom:10px;">$9,997</div>
-        <p style="color:var(--mid-gray);font-size:0.9rem;line-height:1.7;margin:0;">The deepest version of this work. Twenty-two weekly 1-on-1 sessions across all five months.</p>
-      </div>
-    </div>
-    <style>
-      @media (max-width: 880px) { .pkg-overview-grid { grid-template-columns: 1fr !important; } }
-    </style>
-    <p style="text-align:center;font-size:0.88rem;color:var(--mid-gray);margin-top:24px;" class="fade-up">All packages begin with a 50-minute, $600 Intro Session, credited in full toward your package investment. The 6-Week Package includes 6 new sessions after the intro, with $3,397 remaining. The 10-Week Package includes 10 new sessions after the intro, with $4,897 remaining.</p>
-  </div>
-</section>
-
 <!-- APPLICATION FORM SECTION -->
 <section class="apply-section">
   <div class="container">
     <div class="application-form" style="max-width:780px;margin:0 auto;">
 
-      <!-- Notice -->
+      <div class="cp-start">
+        <h2>Before you apply</h2>
+        <div class="cp-startgrid">
+          <div>Private coaching<strong>From $600</strong>First session</div>
+          <a href="/group-coaching">Group coaching<strong>From $59 a month</strong>View group plans &rarr;</a>
+        </div>
+        <div class="cp-startgrid">
+           <div>Ten Weeks<strong>$4,997 total</strong>8 sessions · $4,397 after credit</div>
+           <div>Six Weeks<strong>$3,497 total</strong>5 sessions · $2,897 after credit</div>
+         </div>
+        <p>Your $600 Personal Assessment and Action Plan lasts 60 to 75 minutes. If you continue with a package, it counts as the first session and the full $600 goes toward the price. Each follow up is 50 minutes.</p>
+        <p style="margin-top:10px">Premium group coaching is $297 per month and optional with a private package. <a href="/services#packages">Compare all prices &rarr;</a></p>
+      </div>
       <div class="form-note fade-up">
         <span class="form-note-icon"></span>
-        <span>Star personally reviews every package application. If you are a fit, you will hear back within 48 hours to schedule your Intro Session.</span>
+        <span>Star personally reviews every package application. If you are a fit, you will hear back within 48 hours to schedule your first session.</span>
       </div>
 
       <!-- THE FORM -->
       <form id="packageApplicationForm" novalidate>
         <div class="hp-field" aria-hidden="true"><label>Website (do not fill): <input type="text" name="website_url" tabindex="-1" autocomplete="off"></label></div>
-
+        <div class="cp-start cp-choice" style="padding:20px;">
+          <label for="package_choice">Which package are you interested in? <span aria-hidden="true">*</span></label>
+          <select data-coaching-choice id="package_choice" name="package_choice" aria-describedby="cp-selection" required>
+            <option value="" disabled selected>Choose an option</option>
+            <option data-key="ten" data-detail="8 sessions in weeks 1 to 6, 8 and 10. $4,397 remaining after credit. WhatsApp support three times a week." value="$4,997 total · Ten Weeks">$4,997 total · Ten Weeks</option>
+            <option data-key="six" data-detail="5 sessions in weeks 1 to 4 and 6. $2,897 remaining after credit. WhatsApp support three times a week." value="$3,497 total · Six Weeks">$3,497 total · Six Weeks</option>
+            <option value="Open to Star’s recommendation">I would like Star’s recommendation</option>
+          </select>
+          <p id="cp-selection" role="status" data-choice-info hidden></p>
+          <p>There is no charge to apply. Website coaching payments are by wire after acceptance. Skool members pay through Skool.</p>
+        </div>
         <!-- SECTION 1: About You -->
         <div class="form-section fade-up">
           <div class="form-section-title">Section 1: About You</div>
@@ -244,18 +240,8 @@
 
         <!-- SECTION 4: Package & Commitment -->
         <div class="form-section fade-up">
-          <div class="form-section-title">Section 4: Package &amp; Commitment</div>
+          <div class="form-section-title">Section 4: Commitment</div>
 
-          <div class="form-group">
-            <label for="package_choice">Which package are you applying for? <span>*</span></label>
-            <select id="package_choice" name="package_choice" required>
-              <option value="" disabled selected>Select one</option>
-              <option value="6-Week Package ($3,997)">6-Week Package &middot; $3,997</option>
-              <option value="10-Week Package ($5,497)">10-Week Package &middot; $5,497</option>
-              <option value="5-Month Package ($9,997)">5-Month Package &middot; $9,997</option>
-              <option value="Open to Star's recommendation">I am open to Star's recommendation</option>
-            </select>
-          </div>
 
           <div class="form-group">
             <label for="start_ready">Are you ready to start within the next two weeks? <span>*</span></label>
@@ -320,7 +306,7 @@
       <div class="form-confirmation" id="formConfirmation">
         <div class="confirm-icon"></div>
         <h3>Application Received.</h3>
-        <p>Thank you. Star personally reads every application. You will hear back within 48 hours to schedule your Intro Session.</p>
+        <p>Thank you. Star personally reads every application. If it is a fit, you will hear back within 48 hours about scheduling.</p>
 
         <div style="margin-top:24px;padding:20px;background:var(--off-white);border:1px solid var(--light-gray);border-radius:10px;text-align:center;">
           <p style="margin:0 0 14px;font-weight:600;color:var(--charcoal);">One more step: send Star a DM so he knows your application is in.</p>

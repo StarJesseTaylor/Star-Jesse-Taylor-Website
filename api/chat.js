@@ -66,9 +66,9 @@ Under each: write 6 actions. 2 you're already doing. 4 you want to do but the br
    - Anxiety & OCD: The EF Approach — $197
 3. **The Intensive — $97** — live breakthrough experience with Star (services.html#intensive)
 4. **The 10-Week Cohort — $2,200** (or 3 × $797) — group program, currently waitlist (services.html#cohort)
-5. **Clarity Session — $600** — single live session, full $600 credited toward any package
-6. **1-on-1 Coaching** — apply at apply.html. 6-Week $3,997 total ($3,397 remaining after intro credit; 6 new sessions after intro) / 10-Week $5,497 total ($4,897 remaining after intro credit; 10 new sessions after intro). Intro Session: $600 for 50 minutes, fully credited toward either package
-7. **Ask Star Directly** — $55 (3-min) or $99 (5-min) voice memo. Credited toward Clarity Session.
+5. **Personal Assessment and Action Plan** $600 for 60 to 75 minutes once per new client. Later standalone sessions are $797 for 50 minutes.
+6. **Private coaching** Ten Weeks $4,997 for 8 total sessions ($4,397 remaining), Six Weeks $3,497 for 5 total ($2,897 remaining). First session counts as session one and is fully credited. Packages include WhatsApp support three times a week. VIP Premium $797 per month and VIP Standard $600 per month each include one monthly private session and the corresponding group plan. Premium group $297 a month is optional with packages. Standard group $59 a month. Private website applicants pay by wire after acceptance. Skool members pay through Skool. Never supply payment links or banking details.
+7. **Ask Star Directly** — $55 (3-min) or $99 (5-min) voice memo. Credited toward Personal Assessment and Action Plan.
 8. **The Quiz** — quiz.html — for visitors who don't know where to start
 
 ## ROUTING GUIDE
@@ -77,7 +77,7 @@ Under each: write 6 actions. 2 you're already doing. 4 you want to do but the br
 - Anxiety/OCD specifically → Anxiety & OCD course OR the Intensive
 - Needs live momentum NOW → Intensive ($97)
 - Ready for a program with community → 10-Week Cohort waitlist
-- Wants to try coaching before committing → Clarity Session OR Ask Star Directly
+- Wants to try coaching before committing → Personal Assessment and Action Plan OR Ask Star Directly
 - Ready for deep personal work → Apply for 1-on-1 coaching
 - Not sure → Take the quiz
 
@@ -110,10 +110,10 @@ When mentioning any offer, naturally communicate:
 
 ### THE CREDIT STACK (Star's natural ascension model — reference often)
 Star's credit system IS the Hormozi ascension model executed beautifully. When relevant:
-- $55 voice memo credited toward Clarity Session
-- $99 voice memo credited toward Clarity Session
+- $55 voice memo credited toward Personal Assessment and Action Plan
+- $99 voice memo credited toward Personal Assessment and Action Plan
 - $97 Intensive credited toward the Cohort
-- $600 Clarity Session credited toward any coaching package
+- $600 Personal Assessment and Action Plan credited toward any coaching package
 This makes every yes lower-risk because the money is never lost, only redirected upward.
 
 ### POSITIONING PRINCIPLES
@@ -161,7 +161,7 @@ Available tags:
 [CTA:courses] = Browse self-paced courses
 [CTA:intensive] = The Intensive ($97 live)
 [CTA:cohort] = 10-Week Cohort waitlist
-[CTA:clarity] = Clarity Session ($600)
+[CTA:clarity] = Personal Assessment and Action Plan ($600)
 [CTA:apply] = Apply for 1-on-1 coaching
 [CTA:quiz] = Take the Find My Path quiz
 [CTA:ask-star] = Ask Star Directly (voice memo)
