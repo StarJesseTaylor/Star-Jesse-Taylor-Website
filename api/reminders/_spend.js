@@ -104,10 +104,16 @@ export async function reserveSend({dispatchKey,to,from,channel,kind,body,iso,alp
       p_sender:from,p_channel:channel,p_kind:kind,p_micro:await reserveAmount(body,iso,channel,alpha,oneWayNumeric)});
     if (result?.allow===true) return result;
   } catch (e) { result={allow:false,reason:e.message}; }
-  if (!['duplicate','welcome_already_reserved','phone_daily_limit','route_held'].includes(result?.reason)) {
-    await alertStarThrottled({kind:'sms_budget_hold',throttleMinutes:1440,
-      subject:'SMS sending paused by the spending safeguard',
-      html:'<p>A message was held before submission. Check the SMS budget policy, reservations and current destination prices. No automatic retry can bypass the budget.</p>'}).catch(()=>{});
+  if (!['duplicate','welcome_already_reserved','phone_daily_limit','phone_reply_limit','route_held'].includes(result?.reason)) {
+    // Star, Dec 2026: the old email said all sending was paused when one message
+    // was held. Say how many people it touches, and why. A second auto reply to
+    // someone who writes twice in an hour (phone_reply_limit) is normal: no email.
+    const why = String(result?.reason || 'unknown').replace(/[<>&]/g,'').slice(0,160);
+    const all = ['budget_limit','budget_disabled'].includes(result?.reason);
+    await alertStarThrottled({kind:all?'sms_budget_hold':'sms_one_held',throttleMinutes:1440,
+      subject:all?'All text sending is paused: spending limit reached':'One message was held, everyone else is fine',
+      html:all?'<p>The daily or monthly spending limit was reached, so no messages are going out until it resets or you raise it.</p>'
+        :`<p>One message to the number ending ${String(to||'').slice(-4)} was held and cost nothing. Other members are not affected.</p><p>Reason: ${why}</p>`}).catch(()=>{});
   }
   return result || {allow:false,reason:'unreadable budget response'};
 }
