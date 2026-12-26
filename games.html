@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Audacity Games: 30 Day Valued Action Challenge</title>
+<title>Audacity Games: 40 Day New Year's Challenge</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light">
@@ -85,7 +85,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const START=[2027,0,2], DAYS=30;
+const START=[2027,0,1], DAYS=40;
 const WINS="https://www.skool.com/starjessetaylor/your-wins-of-the-day";
 const MEDITATION="https://open.spotify.com/show/1VhI8IjKowWpP2O6BM2mGd";
 const WD=["M","T","W","T","F","S","S"], WDL=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
@@ -99,13 +99,19 @@ const AREAS=[
   ["Learning",["Read 10 pages","Practice a language"]]
 ];
 const FEEL=/anxi|panic|ocd|dpdr|dereal|depers|intrusive|thought|overthink|ruminat|worr|fear|scared|calm|peace|happ|feel|emotion|depress|stress|nervous|symptom|heal|relax/i;
-const WEEK=["Week 1: start.","Week 2: repeat it.","Week 3: make it a little bigger.","Week 4: make it part of your life."];
+const WEEK=["Week 1: start.","Week 2: repeat it.","Week 3: make it a little bigger.","Week 4: make it part of your life.","Week 5: take up more territory.","Week 6: look at your garden."];
 
 const q=new URLSearchParams(location.search);
-const DEMO=q.has("demo")||location.protocol==="file:"||!/(^|\.)starjessetaylor\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const LIVE=/(^|\.)starjessetaylor\.com$/.test(location.hostname);
+const DEMO=!LIVE&&(q.has("demo")||location.protocol==="file:"||!/^localhost$|^127\.0\.0\.1$/.test(location.hostname));
 const mem={};
 const store={get(k){try{return localStorage.getItem(k)??mem[k]??null}catch(e){return mem[k]??null}},set(k,v){mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}},del(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}};
 const NS=DEMO?"ag27demo-":"ag27-";
+
+/* only paying members: the link in the classroom carries a key */
+const inLink=/^#m=([\w-]{16,64})$/.exec(location.hash);
+if(inLink){store.set(NS+"door",inLink[1]);history.replaceState(null,"",location.pathname+location.search)}
+const door=()=>store.get(NS+"door")||"";
 
 let me=null, pin="", total=null, sel=0, demoDay=null, grown=0;
 const $=(s,r=document)=>r.querySelector(s), app=$("#app");
@@ -123,7 +129,7 @@ const due=d=>[...(me.ritual?[{id:"ritual",a:"Morning ritual",sub:"Thankfulness j
 /* ---------- saving ---------- */
 async function api(b){
   if(DEMO)return demoApi(b);
-  try{const r=await fetch("/api/games",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return{ok:r.ok,status:r.status,...await r.json().catch(()=>({}))}}
+  try{const r=await fetch("/api/games",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...b,door:door()})});return{ok:r.ok,status:r.status,...await r.json().catch(()=>({}))}}
   catch(e){return{ok:false,status:0}}
 }
 function demoApi(b){
@@ -148,11 +154,15 @@ const soil=`<svg viewBox="0 0 60 66" aria-hidden="true"><ellipse cx="30" cy="61"
 /* ---------- screens ---------- */
 function show(html){app.innerHTML=html;$("#out").hidden=!me;scrollTo(0,0)}
 
+function closed(){
+  show(`<h1>This challenge is for Audacity members</h1><p>Open it with the link in our classroom, then this door opens for you.</p><p><a class="go" style="display:inline-block;text-decoration:none" href="https://www.skool.com/starjessetaylor/classroom">Go to the classroom</a></p>`);
+}
+
 function welcome(){
   const n=1-today();
-  show(`<h1>30 Day Valued Action Challenge</h1>
+  show(`<h1>40 Day New Year's Challenge</h1>
   <p>What do you want to change in your life? Start there. Then we break it down into small valued actions, and you do them with any emotions and any thoughts.</p>
-  <p class="soft">${n>0?`We start on January 2. That is in ${n} ${n===1?"day":"days"}. You can make your plan today.`:`January 2 to January 31. You can start today, whatever day it is.`}</p>
+  <p class="soft">${n>0?`We start on January 1. That is in ${n} ${n===1?"day":"days"}. You can make your plan today.`:`January 1 to February 9, and on February 10 we celebrate. You can start today, whatever day it is.`}</p>
   <form id="f"><div class="f"><label for="nm">Your name on Skool</label><input type="text" id="nm" autocomplete="name" maxlength="60" required></div>
   <div class="f"><label for="pn">A PIN with 4 numbers</label><input type="text" id="pn" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" required>
   <p class="soft small" style="margin:6px 0 0">First time? Pick one and remember it. Been here before? Use the same one.</p></div>
@@ -164,6 +174,7 @@ function welcome(){
     bt.disabled=true;const r=await api({op:"join",name:nm,pin:pn});
     if(r.ok){pin=pn;me=r.me;store.set(NS+"name",me.name);store.set(NS+"pin",pin);await enter()}
     else if(r.status===409)bad("This name already has a different PIN. Is it you? Try your PIN again. If you forgot it, message Star. If it is someone else, add your last name.");
+    else if(r.status===401){store.del(NS+"door");closed()}
     else if(r.status===429)bad("Too many tries. Wait 15 minutes, then try again.");
     else if(r.status===400)bad("Please check your name and your PIN.");
     else bad("That did not work. Check your internet and try again.")};
@@ -226,8 +237,8 @@ function garden(){
   const e=me.log[sel]||{done:{},other:[]},list=due(sel),mineAll=Object.values(me.log).reduce((n,x)=>n+count(x),0),flowers=Object.keys(me.log).filter(d=>count(me.log[d])).length;
   const canLog=t>=1&&sel<=t,dayName=dateOf(sel).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"});
   const people=total&&live?(total.people[t]||0):0;
-  show(`<h1>${t<1?"Your plan is ready":t>DAYS?"The 30 days are done":sel===t?"Day "+t+" of 30":"Day "+sel}</h1>
-  <p class="goal">${t<1?`We start on January 2. That is in ${1-t} ${1-t===1?"day":"days"}.`:t>DAYS&&sel===DAYS?"Look at your garden. Which of these actions do you want to keep?":dayName+(live&&sel===t?". "+WEEK[Math.min(3,Math.floor((t-1)/7))]:"")}<br>${FEEL.test(me.goal)?"What I want to do":"My goal"}: <b>${esc(FEEL.test(me.goal)?me.more:me.goal)}</b></p>
+  show(`<h1>${t<1?"Your plan is ready":t>DAYS?"The 40 days are done":sel===t?"Day "+t+" of 40":"Day "+sel}</h1>
+  <p class="goal">${t<1?`We start on January 1. That is in ${1-t} ${1-t===1?"day":"days"}.`:t>DAYS&&sel===DAYS?"Look at your garden. Which of these actions do you want to keep?":dayName+(live&&sel===t?". "+WEEK[Math.min(5,Math.floor((t-1)/7))]:"")}<br>${FEEL.test(me.goal)?"What I want to do":"My goal"}: <b>${esc(FEEL.test(me.goal)?me.more:me.goal)}</b></p>
   <div id="acts">${list.map(s=>{const v=e.done[s.id];return`<button class="act" data-id="${s.id}" aria-pressed="${!!v}"${canLog?"":" disabled"}><span class="o"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span><b>${esc(v===2?s.small:s.a)}</b><span class="t">${v===2?"The small version counts.":esc(s.sub||[s.d.length?s.d.map(k=>WDL[k].slice(0,3)).join(", "):"Every day",nice(s.t)].filter(Boolean).join(", "))}</span></button>${canLog&&s.small&&!v?`<button class="link smallbtn" data-sm="${s.id}">Hard day? Do the small version: ${esc(s.small)}</button>`:""}`}).join("")||`<p class="soft">No action planned for this day.</p>`}
   ${e.other.map((o,i)=>`<button class="act" data-o="${i}" aria-pressed="true" aria-label="Remove ${esc(o)}"><span class="o"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span><b>${esc(o)}</b><span class="t">Extra action</span></button>`).join("")}</div>
   ${canLog?`<form class="addrow" id="ex"><input type="text" id="ot" maxlength="140" aria-label="Another valued action you did" placeholder="Something else you did"><button>Add</button></form>`:""}
@@ -255,7 +266,7 @@ $("#out").onclick=()=>{me=null;pin="";sel=0;store.del(NS+"name");store.del(NS+"p
 
 /* ---------- preview bar, only outside the real website ---------- */
 function demoBar(){
-  const o=[["Before January 2",-7],["Day 1",1],["Day 12",12],["After day 30",31]];
+  const o=[["Before January 1",-5],["Day 1",1],["Day 12",12],["Day 33",33],["February 10",41]];
   $("#demo").innerHTML=`<div class="demo"><div class="in"><b>Preview</b>${o.map(([n,d])=>`<button data-v="${d}" aria-pressed="${demoDay===d}">${n}</button>`).join("")}</div></div>`;
   $("#demo").querySelectorAll("button").forEach(b=>b.onclick=async()=>{demoDay=+b.dataset.v;sel=0;demoBar();
     if(!me)me={name:"You",goal:"I want to stop overthinking",more:"I would see my friends again and go back to the gym",steps:[{id:"s1",a:"Go to the gym",small:"Put on my shoes, go, and do 10 minutes",t:"17:00",d:[0,2,4]},{id:"s2",a:"Call a friend",small:"Send one voice message",t:"19:30",d:[]}],ritual:true,log:{}};
@@ -265,9 +276,11 @@ function demoBar(){
 }
 
 (async()=>{
-  if(DEMO){demoDay=-7;demoBar()}
+  if(DEMO){demoDay=-5;demoBar()}
+  if(!DEMO&&!door())return closed();
   const n=store.get(NS+"name"),p=store.get(NS+"pin");
   if(n&&p){const r=await api({op:"load",name:n,pin:p});if(r.ok){me=r.me;pin=p;return enter()}
+    if(r.status===401){store.del(NS+"door");return closed()}
     if(r.status===0||r.status>=500){show(`<h1>We cannot reach your garden right now</h1><p>Your plan is safe. Check your internet and open the page again.</p><button class="go" onclick="location.reload()">Try again</button>`);return}
     store.del(NS+"pin")}
   welcome();

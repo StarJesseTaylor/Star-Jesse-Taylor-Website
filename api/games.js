@@ -1,5 +1,5 @@
 /**
- * Audacity Games, January 2027: 30 Day Valued Action Challenge.
+ * Audacity Games, January 1 to February 10, 2027: 40 Day New Year's Challenge.
  *
  * Rows live in the existing Supabase table games_progress. January rows use the key
  * "jan27:<name in lower case>", so the September and October rows are never touched.
@@ -15,6 +15,9 @@
  * POST { op:'board', key }                          -> names and counts for the calls (admin)
  * POST { op:'resetmember', key, member }            -> clears only the PIN (admin)
  *
+ * DOOR: only paying members get in. The member link carries a long random key (games#m=...)
+ * that sits in a classroom course free trials cannot open. Here is only its hash.
+ *
  * Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET
  */
 import crypto from 'crypto';
@@ -23,7 +26,9 @@ const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABAS
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const REST = () => `${SUPABASE_URL}/rest/v1/games_progress`;
 const SEASON = 'jan27:';
-const DAYS = 30;
+const DAYS = 40;
+const DOOR = process.env.GAMES_DOOR_HASH || 'af10a74f708f5c8b37c15f608d2b04ca9f8a2c3b25414a946018e082f5e8016f';
+const doorOpen = (v) => typeof v === 'string' && crypto.timingSafeEqual(crypto.createHash('sha256').update(v).digest(), Buffer.from(DOOR, 'hex'));
 const MAX_FAILS = 8;
 const LOCK_MS = 15 * 60 * 1000;
 
@@ -113,6 +118,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, reset: true, progress_intact: true });
     }
 
+    if (!doorOpen(b.door)) return res.status(401).json({ error: 'members_only' });
     const name = text(b.name, 60);
     const pin = typeof b.pin === 'string' ? b.pin.trim() : '';
     if (name.length < 2 || !/\p{L}/u.test(name)) return res.status(400).json({ error: 'name required' });
