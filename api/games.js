@@ -1,274 +1,173 @@
 /**
- * Audacity Games board API — starjessetaylor.com/games
+ * Audacity Games, January 2027: 30 Day Valued Action Challenge.
  *
- * Shared 30-day valued-action board. One row per member in Supabase
- * (games_progress). The member NAME LIST lives in games.html; this only
- * stores progress + the claim token.
+ * Rows live in the existing Supabase table games_progress. January rows use the key
+ * "jan27:<name in lower case>", so the September and October rows are never touched.
  *
- * claim-your-row: first device to tap a name sets owner_token. After that,
- * only requests carrying that token may edit that row. owner_token is NEVER
- * returned to the client (only a boolean "claimed").
+ * PRIVACY: GET returns numbers only. A goal, a plan or a name is only returned to the
+ * person who sends the right name and PIN, or to the admin key.
  *
- * GET  /api/games                      -> { members: [{name, days, claimed}] }
- * POST /api/games { op:'claim', member, token }
- * POST /api/games { op:'log', member, day, actions:[...], token }
- * POST /api/games { op:'reset', key:CRON_SECRET }   -> wipe all (Sept 1 fresh start)
+ * GET  /api/games                                   -> { players, actions, people: {day: n} }
+ * POST { op:'join',  name, pin }                    -> { ok, me }   (409 name_taken)
+ * POST { op:'load',  name, pin }                    -> { ok, me }   (404 not_found, 403 wrong_pin)
+ * POST { op:'save',  name, pin, goal, more, steps, ritual }
+ * POST { op:'log',   name, pin, day, done:{id:1|2}, other:[text] }
+ * POST { op:'board', key }                          -> names and counts for the calls (admin)
+ * POST { op:'resetmember', key, member }            -> clears only the PIN (admin)
  *
  * Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET
  */
-
 import crypto from 'crypto';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const REST = () => `${SUPABASE_URL}/rest/v1/games_progress`;
+const SEASON = 'jan27:';
+const DAYS = 30;
+const MAX_FAILS = 8;
+const LOCK_MS = 15 * 60 * 1000;
 
-function sb(headers = {}) {
-  return { Authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY, 'Content-Type': 'application/json', ...headers };
+const sb = (h = {}) => ({ Authorization: `Bearer ${SERVICE_KEY}`, apikey: SERVICE_KEY, 'Content-Type': 'application/json', ...h });
+const text = (v, n) => (typeof v === 'string' ? v : '').replace(/\s+/g, ' ').trim().slice(0, n);
+const keyOf = (name) => SEASON + name.toLowerCase();
+const pinHash = (key, pin) => crypto.createHash('sha256').update(`${key}::${pin}`).digest('hex');
+const isAdmin = (b) => !!process.env.CRON_SECRET && b.key === process.env.CRON_SECRET;
+
+function countDay(e) {
+  if (!e || typeof e !== 'object') return 0;
+  return Object.keys(e.done || {}).length + (e.other || []).length;
 }
-
-// The row is owned by whoever knows its PIN, not by a device. We store only a
-// salted hash of the PIN (member name as salt) so the raw PIN is never at rest.
-// This lets a member log in from ANY device with their PIN, and stops someone
-// else from grabbing their row by accident.
-function pinHash(member, pin) {
-  return crypto.createHash('sha256').update(`${member}::${pin}`).digest('hex');
+function cleanSteps(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 3).map((s, i) => ({
+    id: /^[a-z0-9]{1,12}$/.test(s && s.id) ? s.id : `s${i}`,
+    a: text(s && s.a, 140),
+    small: text(s && s.small, 140),
+    t: /^\d{2}:\d{2}$/.test(s && s.t) ? s.t : '',
+    d: [...new Set((Array.isArray(s && s.d) ? s.d : []).filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))],
+  })).filter((s) => s.a);
 }
+const mine = (d) => ({ name: d.name, goal: d.goal || '', more: d.more || '', steps: d.steps || [], ritual: !!d.ritual, log: d.log || {} });
 
-const GARDEN_KEYS = ['fit', 'art', 'content', 'biz', 'connect', 'meditate', 'breath', 'courage', 'relationship', 'relax', 'nature', 'wins', 'any'];
+async function readRow(key) {
+  const r = await fetch(`${REST()}?member_name=eq.${encodeURIComponent(key)}&select=member_name,pin_hash,days`, { headers: sb() });
+  if (!r.ok) throw new Error('read ' + r.status);
+  return (await r.json())[0] || null;
+}
+async function patchRow(key, body) {
+  const r = await fetch(`${REST()}?member_name=eq.${encodeURIComponent(key)}`, {
+    method: 'PATCH', headers: sb({ Prefer: 'return=minimal' }),
+    body: JSON.stringify({ ...body, updated_at: new Date().toISOString() }),
+  });
+  if (!r.ok) throw new Error('write ' + r.status);
+}
+async function readSeason() {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const r = await fetch(`${REST()}?member_name=like.${encodeURIComponent(SEASON + '*')}&select=member_name,days&order=member_name&limit=1000&offset=${from}`, { headers: sb() });
+    if (!r.ok) throw new Error('read ' + r.status);
+    const part = await r.json();
+    rows.push(...part);
+    if (part.length < 1000) return rows;
+  }
+}
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  if (!SUPABASE_URL || !SERVICE_KEY) {
-    console.error('games: missing supabase env', !!SUPABASE_URL, !!SERVICE_KEY);
-    return res.status(500).json({ error: 'not configured' });
-  }
-
-  // ---- GET: whole board (no tokens leaked) ----
-  if (req.method === 'GET') {
-    try {
-      const r = await fetch(`${REST()}?select=member_name,days,pin_hash`, { headers: sb() });
-      if (!r.ok) return res.status(502).json({ error: 'read failed' });
-      const rows = await r.json();
-      const members = (rows || []).map((row) => ({
-        name: row.member_name,
-        days: row.days || {},
-        claimed: !!row.pin_hash,
-      }));
-      res.setHeader('Cache-Control', 'no-store');
-      return res.status(200).json({ members });
-    } catch (err) {
-      console.error('games GET error', err);
-      return res.status(500).json({ error: 'read error' });
+  res.setHeader('Cache-Control', 'no-store');
+  if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ error: 'not configured' });
+  try {
+    if (req.method === 'GET') {
+      const rows = await readSeason();
+      const people = {};
+      let actions = 0;
+      for (const row of rows) {
+        const log = (row.days && row.days.log) || {};
+        for (const day of Object.keys(log)) {
+          const n = countDay(log[day]);
+          if (n) { actions += n; people[day] = (people[day] || 0) + 1; }
+        }
+      }
+      return res.status(200).json({ players: rows.length, actions, people });
     }
-  }
+    if (req.method !== 'POST') return res.status(405).json({ error: 'method not allowed' });
 
-  if (req.method !== 'POST') return res.status(405).json({ error: 'method not allowed' });
+    const b = req.body || {};
 
-  const body = req.body || {};
-  const op = body.op;
-
-  // ---- reset (admin) — DESTRUCTIVE full-board wipe ----
-  if (op === 'reset') {
-    if (!process.env.CRON_SECRET || body.key !== process.env.CRON_SECRET) {
-      return res.status(401).json({ error: 'unauthorized' });
-    }
-    // Safety: a fat-finger must not be able to wipe the whole board. Require an
-    // explicit confirm token ON TOP of the admin key.
-    if (body.confirm !== 'WIPE-ALL-ROWS') {
-      return res.status(400).json({ error: 'destructive: pass confirm:"WIPE-ALL-ROWS" to wipe the entire board. Back it up first.' });
-    }
-    try {
-      // delete every row: filter member_name not equal to an impossible value
-      const r = await fetch(`${REST()}?member_name=neq.__none__`, { method: 'DELETE', headers: sb({ Prefer: 'return=minimal' }) });
-      if (!r.ok) return res.status(502).json({ error: 'reset failed', detail: await r.text().catch(() => '') });
-      return res.status(200).json({ ok: true, reset: true });
-    } catch (err) {
-      console.error('games reset error', err);
-      return res.status(500).json({ error: 'reset error' });
-    }
-  }
-
-  // ---- reset ONE member's PIN (admin) — keeps their progress ----
-  // Clears only pin_hash so the member can re-claim their row with a NEW pin.
-  // days (their logged progress) is left untouched.
-  if (op === 'resetmember') {
-    if (!process.env.CRON_SECRET || body.key !== process.env.CRON_SECRET) {
-      return res.status(401).json({ error: 'unauthorized' });
-    }
-    const m = typeof body.member === 'string' ? body.member.slice(0, 120) : '';
-    if (!m) return res.status(400).json({ error: 'member required' });
-    try {
-      // 1. Read the row FIRST and snapshot the progress. Abort on 0 or >1 matches
-      //    so a typo can never reset the wrong person or a batch of people.
-      const before = await fetch(`${REST()}?member_name=eq.${encodeURIComponent(m)}&select=member_name,pin_hash,days`, { headers: sb() });
-      if (!before.ok) return res.status(502).json({ error: 'read failed' });
-      const beforeRows = await before.json();
-      if (!beforeRows || !beforeRows.length) return res.status(404).json({ error: 'member not found', member: m });
-      if (beforeRows.length > 1) return res.status(409).json({ error: 'multiple rows match — aborting', matches: beforeRows.length });
-      const daysBefore = JSON.stringify(beforeRows[0].days || {});
-
-      // 2. Clear ONLY pin_hash. This request never writes to days.
-      const r = await fetch(`${REST()}?member_name=eq.${encodeURIComponent(m)}`, {
-        method: 'PATCH',
-        headers: sb({ Prefer: 'return=representation' }),
-        body: JSON.stringify({ pin_hash: null, updated_at: new Date().toISOString() }),
+    if (b.op === 'board') {
+      if (!isAdmin(b)) return res.status(401).json({ error: 'unauthorized' });
+      const rows = await readSeason();
+      return res.status(200).json({
+        members: rows.map(({ days: d }) => {
+          const log = (d && d.log) || {};
+          const active = Object.keys(log).filter((x) => countDay(log[x]));
+          return { name: d && d.name, planned: !!(d && d.steps && d.steps.length), days: active.length, last: Math.max(0, ...active.map(Number)), actions: active.reduce((n, x) => n + countDay(log[x]), 0) };
+        }).sort((x, y) => y.days - x.days || y.actions - x.actions),
       });
-      if (!r.ok) return res.status(502).json({ error: 'reset failed', detail: await r.text().catch(() => '') });
-      const afterRows = await r.json().catch(() => []);
-      const daysAfter = JSON.stringify(afterRows[0]?.days || {});
-
-      // 3. SAFETY ASSERTION: progress must be byte-identical, or we do NOT report success.
-      if (daysAfter !== daysBefore) {
-        console.error('games resetmember: progress changed during reset for', m);
-        return res.status(500).json({ error: 'aborted — progress changed unexpectedly', member: m });
-      }
-      return res.status(200).json({ ok: true, member: m, reset: true, progress_intact: true, days_kept: Object.keys(afterRows[0]?.days || {}).length });
-    } catch (err) {
-      console.error('games resetmember error', err);
-      return res.status(500).json({ error: 'reset error' });
     }
-  }
-
-  // ---- restore (admin) — re-import members' progress (days) from a backup ----
-  // Upserts each member's days; pin_hash is left as-is on existing rows.
-  if (op === 'restore') {
-    if (!process.env.CRON_SECRET || body.key !== process.env.CRON_SECRET) {
-      return res.status(401).json({ error: 'unauthorized' });
+    if (b.op === 'resetmember') {
+      if (!isAdmin(b)) return res.status(401).json({ error: 'unauthorized' });
+      const key = keyOf(text(b.member, 60));
+      const row = await readRow(key);
+      if (!row) return res.status(404).json({ error: 'member not found' });
+      const days = { ...row.days }; delete days.fail;
+      await patchRow(key, { pin_hash: null, days });
+      return res.status(200).json({ ok: true, reset: true, progress_intact: true });
     }
-    const items = Array.isArray(body.members) ? body.members : [];
-    if (!items.length) return res.status(400).json({ error: 'members array required' });
-    const results = [];
-    for (const it of items) {
-      const name = typeof it?.member_name === 'string' ? it.member_name.slice(0, 120)
-        : (typeof it?.name === 'string' ? it.name.slice(0, 120) : '');
-      if (!name || typeof it.days !== 'object' || it.days === null) { results.push({ name, ok: false, error: 'bad item' }); continue; }
-      try {
-        const r = await fetch(REST(), {
-          method: 'POST',
-          headers: sb({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
-          body: JSON.stringify({ member_name: name, days: it.days, updated_at: new Date().toISOString() }),
-        });
-        results.push({ name, ok: r.ok, status: r.status });
-      } catch (e) { results.push({ name, ok: false, error: String(e) }); }
-    }
-    return res.status(200).json({ ok: true, restored: results.filter((x) => x.ok).length, of: items.length, results });
-  }
 
-  const member = typeof body.member === 'string' ? body.member.slice(0, 120) : '';
-  const pin = typeof body.pin === 'string' ? body.pin.trim().slice(0, 12) : '';
-  if (!member || !pin) return res.status(400).json({ error: 'member and pin required' });
-  if (!/^\d{4,8}$/.test(pin)) return res.status(400).json({ error: 'pin must be 4 to 8 digits' });
-  const ph = pinHash(member, pin);
+    const name = text(b.name, 60);
+    const pin = typeof b.pin === 'string' ? b.pin.trim() : '';
+    if (name.length < 2 || !/\p{L}/u.test(name)) return res.status(400).json({ error: 'name required' });
+    if (!/^\d{4,8}$/.test(pin)) return res.status(400).json({ error: 'pin must be 4 to 8 digits' });
+    const key = keyOf(name);
+    const ph = pinHash(key, pin);
+    const row = await readRow(key);
 
-  async function getRow() {
-    const r = await fetch(`${REST()}?member_name=eq.${encodeURIComponent(member)}&select=member_name,pin_hash,days`, { headers: sb() });
-    if (!r.ok) return null;
-    const rows = await r.json();
-    return (rows && rows[0]) || null;
-  }
-
-  // ---- claim ----
-  if (op === 'claim') {
-    try {
-      const row = await getRow();
-      // Row already has a PIN: it must match (this is a login from any device).
-      if (row && row.pin_hash && row.pin_hash !== ph) {
-        return res.status(409).json({ error: 'wrong_pin' });
-      }
-      // First claim sets the PIN. A matching-PIN login just refreshes the row.
-      const payload = { member_name: member, updated_at: new Date().toISOString() };
-      if (!row || !row.pin_hash) payload.pin_hash = ph;
+    if (b.op === 'join' && !row) {
       const r = await fetch(REST(), {
-        method: 'POST',
-        headers: sb({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
-        body: JSON.stringify(payload),
+        method: 'POST', headers: sb({ Prefer: 'return=minimal' }),
+        body: JSON.stringify({ member_name: key, pin_hash: ph, days: { name }, updated_at: new Date().toISOString() }),
       });
-      if (!r.ok) return res.status(502).json({ error: 'claim failed', detail: await r.text().catch(() => '') });
-      return res.status(200).json({ ok: true, claimed: true });
-    } catch (err) {
-      console.error('games claim error', err);
-      return res.status(500).json({ error: 'claim error' });
+      if (r.status === 409) return res.status(409).json({ error: 'name_taken' });
+      if (!r.ok) throw new Error('join ' + r.status);
+      return res.status(200).json({ ok: true, me: mine({ name }) });
     }
-  }
+    if (!row) return res.status(404).json({ error: 'not_found' });
 
-  // ---- log a day's actions ----
-  if (op === 'log') {
-    const day = parseInt(body.day, 10);
-    if (!(day >= 1 && day <= 30)) return res.status(400).json({ error: 'bad day' });
-    let actions = Array.isArray(body.actions) ? body.actions : [];
-    actions = actions.filter((k) => GARDEN_KEYS.includes(k)).slice(0, 10);
-    try {
-      const row = await getRow();
-      if (!row || !row.pin_hash) return res.status(403).json({ error: 'claim your row first' });
-      if (row.pin_hash !== ph) return res.status(403).json({ error: 'wrong pin' });
-      const days = row.days || {};
-      if (actions.length) days[String(day)] = actions;
-      else delete days[String(day)];
-      const r = await fetch(`${REST()}?member_name=eq.${encodeURIComponent(member)}`, {
-        method: 'PATCH',
-        headers: sb({ Prefer: 'return=minimal' }),
-        body: JSON.stringify({ days, updated_at: new Date().toISOString() }),
-      });
-      if (!r.ok) return res.status(502).json({ error: 'log failed', detail: await r.text().catch(() => '') });
-      return res.status(200).json({ ok: true });
-    } catch (err) {
-      console.error('games log error', err);
-      return res.status(500).json({ error: 'log error' });
+    const days = row.days || {};
+    const fail = days.fail || { n: 0, until: 0 };
+    if (fail.until > Date.now()) return res.status(429).json({ error: 'locked' });
+    if (row.pin_hash && row.pin_hash !== ph) {
+      const n = fail.n + 1;
+      await patchRow(key, { days: { ...days, fail: n >= MAX_FAILS ? { n: 0, until: Date.now() + LOCK_MS } : { n, until: 0 } } });
+      return res.status(b.op === 'join' ? 409 : 403).json({ error: b.op === 'join' ? 'name_taken' : 'wrong_pin' });
     }
-  }
+    if (!row.pin_hash) await patchRow(key, { pin_hash: ph }); // Star reset the PIN: the next one entered is the new one
+    if (days.fail) { delete days.fail; if (b.op === 'join' || b.op === 'load') await patchRow(key, { days }); }
 
-  // ---- set a day's plan (action + time), stored in days.plan[day] ----
-  if (op === 'setplan') {
-    const day = parseInt(body.day, 10);
-    if (!(day >= 0 && day <= 30)) return res.status(400).json({ error: 'bad day' }); // day 0 = the morning anchor
-    let items;
-    if (Array.isArray(body.items)) {
-      items = body.items.map((it) => ({ a: String((it && it.a) || '').slice(0, 300), t: String((it && it.t) || '').slice(0, 40), done: !!(it && it.done) }))
-        .filter((it) => it.a || it.t).slice(0, 12);
-    } else {
-      const a = (typeof body.action === 'string' ? body.action : '').slice(0, 300);
-      const t = (typeof body.time === 'string' ? body.time : '').slice(0, 40);
-      items = (a || t) ? [{ a, t }] : [];
+    if (b.op === 'join' || b.op === 'load') return res.status(200).json({ ok: true, me: mine(days) });
+
+    if (b.op === 'save') {
+      days.goal = text(b.goal, 300);
+      days.more = text(b.more, 300);
+      days.steps = cleanSteps(b.steps);
+      days.ritual = !!b.ritual;
+      await patchRow(key, { days });
+      return res.status(200).json({ ok: true, me: mine(days) });
     }
-    try {
-      const row = await getRow();
-      if (!row || !row.pin_hash) return res.status(403).json({ error: 'claim your row first' });
-      if (row.pin_hash !== ph) return res.status(403).json({ error: 'wrong pin' });
-      const days = row.days || {};
-      if (!days.plan) days.plan = {};
-      if (items.length) days.plan[String(day)] = items;
-      else delete days.plan[String(day)];
-      const r = await fetch(`${REST()}?member_name=eq.${encodeURIComponent(member)}`, {
-        method: 'PATCH', headers: sb({ Prefer: 'return=minimal' }),
-        body: JSON.stringify({ days, updated_at: new Date().toISOString() }),
-      });
-      if (!r.ok) return res.status(502).json({ error: 'setplan failed', detail: await r.text().catch(() => '') });
+    if (b.op === 'log') {
+      const day = Number(b.day);
+      if (!Number.isInteger(day) || day < 1 || day > DAYS) return res.status(400).json({ error: 'bad day' });
+      const done = {};
+      for (const [id, v] of Object.entries(b.done || {}).slice(0, 8)) if (/^[a-z0-9]{1,12}$/.test(id) && (v === 1 || v === 2)) done[id] = v;
+      const other = (Array.isArray(b.other) ? b.other : []).map((x) => text(x, 140)).filter(Boolean).slice(0, 6);
+      days.log = days.log || {};
+      if (Object.keys(done).length || other.length) days.log[day] = { done, other };
+      else delete days.log[day];
+      await patchRow(key, { days });
       return res.status(200).json({ ok: true });
-    } catch (err) { console.error('games setplan error', err); return res.status(500).json({ error: 'setplan error' }); }
+    }
+    return res.status(400).json({ error: 'unknown op' });
+  } catch (err) {
+    console.error('games error', err);
+    return res.status(502).json({ error: 'try again' });
   }
-
-  // ---- set main garden (stored in days.main, ignored by score/streak) ----
-  if (op === 'setmain') {
-    const garden = typeof body.garden === 'string' ? body.garden : '';
-    try {
-      const row = await getRow();
-      if (!row || !row.pin_hash) return res.status(403).json({ error: 'claim your row first' });
-      if (row.pin_hash !== ph) return res.status(403).json({ error: 'wrong pin' });
-      const days = row.days || {};
-      if (GARDEN_KEYS.includes(garden)) days.main = garden; else delete days.main;
-      const r = await fetch(`${REST()}?member_name=eq.${encodeURIComponent(member)}`, {
-        method: 'PATCH', headers: sb({ Prefer: 'return=minimal' }),
-        body: JSON.stringify({ days, updated_at: new Date().toISOString() }),
-      });
-      if (!r.ok) return res.status(502).json({ error: 'setmain failed', detail: await r.text().catch(() => '') });
-      return res.status(200).json({ ok: true });
-    } catch (err) { console.error('games setmain error', err); return res.status(500).json({ error: 'setmain error' }); }
-  }
-
-  return res.status(400).json({ error: 'unknown op' });
 }
