@@ -12,6 +12,10 @@
  * POST { op:'load',  name, pin }                    -> { ok, me }   (404 not_found, 403 wrong_pin)
  * POST { op:'save',  name, pin, goal, more, steps, ritual }
  * POST { op:'log',   name, pin, day, done:{id:1|2}, other:[text] }
+ * POST { op:'team',  door }                          -> emoji board: names, emojis, main emoji. Never goals.
+ * POST { op:'emo',   name, pin, day, keys:[..] }    -> saves the emojis of one day
+ * POST { op:'main',  name, pin, garden }            -> main emoji next to the name
+ * POST { op:'seed',  key, names:[..], hide:[..] }   -> adds members, hides people who left (admin, deletes nothing)
  * POST { op:'board', key }                          -> names and counts for the calls (admin)
  * POST { op:'resetmember', key, member }            -> clears only the PIN (admin)
  *
@@ -29,6 +33,11 @@ const SEASON = 'jan27:';
 const DAYS = 40;
 const DOOR = process.env.GAMES_DOOR_HASH || 'af10a74f708f5c8b37c15f608d2b04ca9f8a2c3b25414a946018e082f5e8016f';
 const doorOpen = (v) => typeof v === 'string' && crypto.timingSafeEqual(crypto.createHash('sha256').update(v).digest(), Buffer.from(DOOR, 'hex'));
+const EMOJIS = ['fit', 'meditate', 'content', 'art', 'nature', 'read', 'biz', 'cook', 'connect', 'breath', 'courage', 'relax', 'wins', 'any'];
+const FIRST_DAY = Date.UTC(2027, 0, 1);
+// a day opens when it starts in the earliest time zone (UTC+14)
+const dayOpen = (d) => Date.now() + 14 * 3600e3 >= FIRST_DAY + (d - 1) * 864e5;
+const cleanEmo = (v) => [...new Set((Array.isArray(v) ? v : []).filter((k) => EMOJIS.includes(k)))];
 const MAX_FAILS = 8;
 const LOCK_MS = 15 * 60 * 1000;
 
@@ -51,7 +60,7 @@ function cleanSteps(list) {
     d: [...new Set((Array.isArray(s && s.d) ? s.d : []).filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))],
   })).filter((s) => s.a);
 }
-const mine = (d) => ({ name: d.name, goal: d.goal || '', more: d.more || '', steps: d.steps || [], ritual: !!d.ritual, log: d.log || {} });
+const mine = (d) => ({ name: d.name, goal: d.goal || '', more: d.more || '', steps: d.steps || [], ritual: !!d.ritual, log: d.log || {}, emo: d.emo || {}, main: d.main || '' });
 
 async function readRow(key) {
   const r = await fetch(`${REST()}?member_name=eq.${encodeURIComponent(key)}&select=member_name,pin_hash,days`, { headers: sb() });
@@ -68,7 +77,7 @@ async function patchRow(key, body) {
 async function readSeason() {
   const rows = [];
   for (let from = 0; ; from += 1000) {
-    const r = await fetch(`${REST()}?member_name=like.${encodeURIComponent(SEASON + '*')}&select=member_name,days&order=member_name&limit=1000&offset=${from}`, { headers: sb() });
+    const r = await fetch(`${REST()}?member_name=like.${encodeURIComponent(SEASON + '*')}&select=member_name,pin_hash,days&order=member_name&limit=1000&offset=${from}`, { headers: sb() });
     if (!r.ok) throw new Error('read ' + r.status);
     const part = await r.json();
     rows.push(...part);
@@ -108,6 +117,29 @@ export default async function handler(req, res) {
         }).sort((x, y) => y.days - x.days || y.actions - x.actions),
       });
     }
+    if (b.op === 'seed') {
+      if (!isAdmin(b)) return res.status(401).json({ error: 'unauthorized' });
+      const have = new Map((await readSeason()).map((r) => [r.member_name, r]));
+      const add = [];
+      let back = 0, hidden = 0;
+      for (const raw of (Array.isArray(b.names) ? b.names : []).slice(0, 2000)) {
+        const n = text(raw && raw.name ? raw.name : raw, 60);
+        const id = raw && /^[a-f0-9]{32}$/.test(raw.id) ? raw.id : undefined; // Skool id for the later login, never sent to the page
+        if (n.length < 2) continue;
+        const k = keyOf(n), old = have.get(k);
+        if (!old) { const row = { member_name: k, pin_hash: null, days: { name: n, id } }; have.set(k, row); add.push({ ...row, updated_at: new Date().toISOString() }); }
+        else if (old.days && old.days.off) { const days = { ...old.days }; delete days.off; await patchRow(k, { days }); back++; }
+      }
+      if (add.length) {
+        const r = await fetch(REST(), { method: 'POST', headers: sb({ Prefer: 'return=minimal' }), body: JSON.stringify(add) });
+        if (!r.ok) throw new Error('seed ' + r.status);
+      }
+      for (const raw of (Array.isArray(b.hide) ? b.hide : []).slice(0, 2000)) {
+        const old = have.get(keyOf(text(raw, 60)));
+        if (old && !(old.days && old.days.off)) { await patchRow(old.member_name, { days: { ...old.days, off: true } }); hidden++; }
+      }
+      return res.status(200).json({ ok: true, added: add.length, back, hidden, total: have.size });
+    }
     if (b.op === 'resetmember') {
       if (!isAdmin(b)) return res.status(401).json({ error: 'unauthorized' });
       const key = keyOf(text(b.member, 60));
@@ -119,6 +151,13 @@ export default async function handler(req, res) {
     }
 
     if (!doorOpen(b.door)) return res.status(401).json({ error: 'members_only' });
+    if (b.op === 'team') {
+      const rows = await readSeason();
+      return res.status(200).json({
+        members: rows.filter((r) => r.days && r.days.name && !r.days.off)
+          .map((r) => ({ name: r.days.name, claimed: !!r.pin_hash, days: r.days.emo || {}, main: r.days.main || '' })),
+      });
+    }
     const name = text(b.name, 60);
     const pin = typeof b.pin === 'string' ? b.pin.trim() : '';
     if (name.length < 2 || !/\p{L}/u.test(name)) return res.status(400).json({ error: 'name required' });
@@ -127,17 +166,8 @@ export default async function handler(req, res) {
     const ph = pinHash(key, pin);
     const row = await readRow(key);
 
-    if (b.op === 'join' && !row) {
-      const r = await fetch(REST(), {
-        method: 'POST', headers: sb({ Prefer: 'return=minimal' }),
-        body: JSON.stringify({ member_name: key, pin_hash: ph, days: { name }, updated_at: new Date().toISOString() }),
-      });
-      if (r.status === 409) return res.status(409).json({ error: 'name_taken' });
-      if (!r.ok) throw new Error('join ' + r.status);
-      return res.status(200).json({ ok: true, me: mine({ name }) });
-    }
-    if (!row) return res.status(404).json({ error: 'not_found' });
-
+    // nobody adds themselves: only names from the member list are on the board
+    if (!row || (row.days && row.days.off)) return res.status(404).json({ error: 'not_found' });
     const days = row.days || {};
     const fail = days.fail || { n: 0, until: 0 };
     if (fail.until > Date.now()) return res.status(429).json({ error: 'locked' });
@@ -151,6 +181,22 @@ export default async function handler(req, res) {
 
     if (b.op === 'join' || b.op === 'load') return res.status(200).json({ ok: true, me: mine(days) });
 
+    if (b.op === 'emo') {
+      const day = Number(b.day);
+      if (!Number.isInteger(day) || day < 1 || day > DAYS) return res.status(400).json({ error: 'bad day' });
+      if (!dayOpen(day)) return res.status(400).json({ error: 'not_yet' });
+      const keys = cleanEmo(b.keys);
+      days.emo = days.emo || {};
+      if (keys.length) days.emo[day] = keys; else delete days.emo[day];
+      await patchRow(key, { days });
+      return res.status(200).json({ ok: true });
+    }
+    if (b.op === 'main') {
+      if (!EMOJIS.includes(b.garden)) return res.status(400).json({ error: 'bad garden' });
+      days.main = b.garden;
+      await patchRow(key, { days });
+      return res.status(200).json({ ok: true });
+    }
     if (b.op === 'save') {
       days.goal = text(b.goal, 300);
       days.more = text(b.more, 300);
