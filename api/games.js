@@ -47,6 +47,15 @@ const keyOf = (name) => SEASON + name.toLowerCase();
 const pinHash = (key, pin) => crypto.createHash('sha256').update(`${key}::${pin}`).digest('hex');
 const isAdmin = (b) => !!process.env.CRON_SECRET && b.key === process.env.CRON_SECRET;
 
+// Hide the host from public totals and the shared board. No changes to stored progress.
+// Use the original season key as well as the stable ID for earlier unlinked rows.
+const hostRow = (r) => {
+  const matches = (value, fingerprint) => typeof value === 'string' &&
+    crypto.createHash('sha256').update(value).digest('hex') === fingerprint;
+  return matches(r.days?.id, '1d0878147ac6e0fbb5c7cb47278494cc5302051de3a26e445a958f5644a07a8d') ||
+    matches(r.member_name, '57ceb05d428642923b10e2269a53cb3778a82a754f8791394224606832b9f4ae');
+};
+
 function countDay(e) {
   if (!e || typeof e !== 'object') return 0;
   return Object.keys(e.done || {}).length + (e.other || []).length;
@@ -90,7 +99,7 @@ export default async function handler(req, res) {
   if (!SUPABASE_URL || !SERVICE_KEY) return res.status(500).json({ error: 'not configured' });
   try {
     if (req.method === 'GET') {
-      const rows = await readSeason();
+      const rows = (await readSeason()).filter((r) => !hostRow(r));
       const people = {};
       let actions = 0;
       for (const row of rows) {
@@ -154,7 +163,7 @@ export default async function handler(req, res) {
     if (b.op === 'team') {
       const rows = await readSeason();
       return res.status(200).json({
-        members: rows.filter((r) => r.days && r.days.name && !r.days.off)
+        members: rows.filter((r) => r.days && r.days.name && !r.days.off && !hostRow(r))
           .map((r) => ({ name: r.days.name, claimed: !!r.pin_hash, days: r.days.emo || {}, main: r.days.main || '' })),
       });
     }
@@ -167,7 +176,7 @@ export default async function handler(req, res) {
     const row = await readRow(key);
 
     // nobody adds themselves: only names from the member list are on the board
-    if (!row || (row.days && row.days.off)) return res.status(404).json({ error: 'not_found' });
+    if (!row || (row.days && row.days.off) || (!row.pin_hash && hostRow(row))) return res.status(404).json({ error: 'not_found' });
     const days = row.days || {};
     const fail = days.fail || { n: 0, until: 0 };
     if (fail.until > Date.now()) return res.status(429).json({ error: 'locked' });
