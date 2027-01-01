@@ -57,7 +57,7 @@ export default async function handler(req,res){
   return result.length===1
  }
  async function owner(){
-  const rows=await rest({member_name:'like.jan27.*',select:'member_name,days->>id,days->>off',limit:1000})
+  const rows=await rest({member_name:'like.jan27:*',select:'member_name,days->>id,days->>off',limit:1000})
   const found=rows.filter(r=>sha(r.id||'')===ownerID||sha(r.member_name)===ownerKey)
   if(found.length!==1||rows.length>=1000)throw Error('board-match')
   const row=found[0]
